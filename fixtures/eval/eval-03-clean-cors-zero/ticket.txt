@@ -1,0 +1,2 @@
+Steps to reproduce: 1. When I click Export Report on /analytics, the export fails immediately.
+The cross-origin request is blocked by a CORS status 0 error.

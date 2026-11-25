@@ -1,0 +1,2 @@
+Checkout is broken with a 500 Internal Server Error.
+This checkout bug is failing for everyone across the entire company.

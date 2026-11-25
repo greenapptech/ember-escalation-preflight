@@ -1,0 +1,2 @@
+Steps to reproduce: 1. When I click Save Profile on /settings, the request fails.
+The profile save endpoint returns a 500 Internal Server Error.

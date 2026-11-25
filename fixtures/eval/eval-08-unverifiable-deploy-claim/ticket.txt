@@ -1,0 +1,3 @@
+The webhook sync endpoint fails with a 503 error.
+This issue started right after yesterday's release and backend deployment.
+It is broken for all users.

@@ -1,0 +1,6 @@
+{
+  "name": "Escalation Preflight",
+  "description": "A Muse Ember tool-calling agent that checks support tickets against browser HAR logs, redacts secrets, verifies claims, and drafts follow-up replies.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

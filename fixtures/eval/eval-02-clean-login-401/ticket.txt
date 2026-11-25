@@ -1,0 +1,2 @@
+Steps to reproduce: 1. Submitted the login form on /auth/login and got redirected in a loop.
+The token refresh call fails with a 401 Unauthorized error.

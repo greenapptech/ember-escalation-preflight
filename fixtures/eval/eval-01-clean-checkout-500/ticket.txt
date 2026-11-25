@@ -1,0 +1,3 @@
+Steps to reproduce: 1. Navigated to /checkout with order ORD-99214 and clicked Pay Now.
+The checkout payment endpoint fails with a 500 Internal Server Error.
+The console logs an Uncaught TypeError in checkout.bundle.js right after the failed fetch.

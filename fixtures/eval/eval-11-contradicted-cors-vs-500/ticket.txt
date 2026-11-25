@@ -1,0 +1,2 @@
+Steps to reproduce: 1. Navigated to /integrations and clicked Connect Slack.
+The request is blocked by browser CORS with status 0.

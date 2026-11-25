@@ -1,0 +1,2 @@
+Steps to reproduce: 1. Navigated to /billing and clicked Update Plan.
+The billing API crashes with a 500 Internal Server Error.

@@ -1,0 +1,2 @@
+The dashboard widget request fails with an error.
+Then a JavaScript console error TypeError crashes the dashboard.

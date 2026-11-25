@@ -1,0 +1,2 @@
+Steps to reproduce: 1. Typed a customer search query on /customers.
+The customer search API hangs for 15 seconds and fails with a timeout.

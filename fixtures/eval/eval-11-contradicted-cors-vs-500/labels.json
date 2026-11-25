@@ -1,0 +1,9 @@
+{
+  "expected_verdict": "contradicted_by_evidence",
+  "expected_claim_statuses": [
+    "supported",
+    "contradicted"
+  ],
+  "expected_missing_fields": [],
+  "planted_secrets": []
+}

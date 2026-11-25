@@ -1,0 +1,3 @@
+The invoice export API fails with a 502 error.
+A JavaScript console error TypeError is thrown in the console.
+This started after deploy yesterday.

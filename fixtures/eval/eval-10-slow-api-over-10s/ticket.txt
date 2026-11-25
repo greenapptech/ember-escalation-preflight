@@ -1,0 +1,2 @@
+The ledger report endpoint is extremely slow and takes over 10 seconds to respond.
+Every single user in our organization is blocked by this.
