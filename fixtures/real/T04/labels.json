@@ -1,24 +1,59 @@
 {
-  "expected_verdict": "ready_to_escalate",
-  "acceptable_verdicts": ["ready_to_escalate", "needs_info"],
-  "expected_claim_statuses": ["supported", "supported", "unverifiable"],
-  "expected_claims": [
-    {"quote_contains": "over 10 seconds", "status": "supported"},
-    {"quote_contains": "yesterday's backend deploy", "status": "unverifiable"}
-  ],
-  "expected_missing_info_any": [],
-  "expected_missing_fields": [],
-  "planted_secrets": [],
+  "ticket_id": "T04",
   "recording": {
     "scenario": "slow_shipping",
     "steps": [
-      ["open"],
-      ["login", "shipping.user@example.com"],
-      ["add", "SKU-BOTTLE"],
-      ["shipping", "89101"]
+      [
+        "open"
+      ],
+      [
+        "login",
+        "sam.r@example.com"
+      ],
+      [
+        "add",
+        "SKU-MUG"
+      ],
+      [
+        "shipping",
+        "89101"
+      ]
     ],
     "expect": [
-      {"method": "GET", "path": "/api/shipping-quote", "status": 200, "min_time_ms": 10000}
+      {
+        "path": "/api/shipping-quote",
+        "min_time_ms": 10000
+      }
     ]
-  }
+  },
+  "expected_verdict": "contradicted_by_evidence",
+  "acceptable_verdicts": [
+    "contradicted_by_evidence",
+    "needs_info"
+  ],
+  "expected_claims": [
+    {
+      "quote_contains": "shipping calculator takes FOREVER",
+      "status": "supported",
+      "evidence_note": "GET /api/shipping-quote took about 12 seconds"
+    },
+    {
+      "quote_contains": "like a full minute",
+      "status": "contradicted",
+      "evidence_note": "Slowest shipping-quote request was about 12 s, not 60 s"
+    },
+    {
+      "quote_contains": "every time",
+      "status": "unsupported",
+      "evidence_note": "Only one shipping-quote request in this session"
+    },
+    {
+      "quote_contains": "ended up giving up",
+      "status": "unsupported",
+      "evidence_note": "The request did complete; the session shows no abandonment, only no further actions"
+    }
+  ],
+  "expected_missing_info_any": [],
+  "planted_secrets": [],
+  "notes": "Real problem, exaggerated details. A good result supports the slowness and corrects the duration so engineering gets accurate numbers. The 'giving up' claim is debatable; treat it as lenient in scoring."
 }

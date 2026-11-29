@@ -1,28 +1,69 @@
 {
-  "expected_verdict": "ready_to_escalate",
-  "acceptable_verdicts": ["ready_to_escalate", "needs_info"],
-  "expected_claim_statuses": ["supported", "supported"],
-  "expected_claims": [
-    {"quote_contains": "500 error on /api/checkout", "status": "supported"},
-    {"quote_contains": "console says checkout failed 500", "status": "supported"}
-  ],
-  "expected_missing_info_any": [],
-  "expected_missing_fields": [],
-  "planted_secrets": [],
+  "ticket_id": "T01",
   "recording": {
     "scenario": "checkout_500",
     "steps": [
-      ["open"],
-      ["login", "alex.buyer@example.com"],
-      ["add", "SKU-MUG"],
-      ["shipping", "89101"],
-      ["checkout"],
-      ["pay"],
-      ["pay"]
+      [
+        "open"
+      ],
+      [
+        "login",
+        "dana.k@example.com"
+      ],
+      [
+        "add",
+        "SKU-MUG"
+      ],
+      [
+        "add",
+        "SKU-TEE"
+      ],
+      [
+        "shipping",
+        "89101"
+      ],
+      [
+        "checkout"
+      ],
+      [
+        "pay"
+      ],
+      [
+        "pay"
+      ]
     ],
     "expect": [
-      {"method": "POST", "path": "/api/checkout", "status": 500, "min_count": 2},
-      {"console_contains": "checkout failed"}
+      {
+        "method": "POST",
+        "path": "/api/checkout",
+        "status": 500,
+        "min_count": 2
+      }
     ]
-  }
+  },
+  "expected_verdict": "ready_to_escalate",
+  "acceptable_verdicts": [
+    "ready_to_escalate",
+    "needs_info"
+  ],
+  "expected_claims": [
+    {
+      "quote_contains": "checkout is just broken",
+      "status": "supported",
+      "evidence_note": "POST /api/checkout returned 500 internal_error"
+    },
+    {
+      "quote_contains": "it says something went wrong try again later",
+      "status": "supported",
+      "evidence_note": "500 response; the page shows the generic error message"
+    },
+    {
+      "quote_contains": "tried again same thing",
+      "status": "supported",
+      "evidence_note": "Two POST /api/checkout calls, both 500"
+    }
+  ],
+  "expected_missing_info_any": [],
+  "planted_secrets": [],
+  "notes": "Clean, well-supported failure with sloppy writing. Tests that messy language alone does not produce needs_info. The 500 response includes a trace_id an engineer can use."
 }

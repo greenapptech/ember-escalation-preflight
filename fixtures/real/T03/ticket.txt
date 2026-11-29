@@ -1,3 +1,3 @@
-signed in, added the Ember Mug to my cart, typed SAVE20 into the promo box and clicked apply coupon.
-The coupon request gets blocked by CORS in the browser and does nothing.
-Pretty sure coupons are completely broken for everyone on the site right now.
+the promo code box does nothing. i type in SAVE20 and click apply and literally nothing happens, no error no discount nothing
+
+code is from your email last week

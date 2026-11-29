@@ -1,2 +1,4 @@
-Marcus Vance here (marcus.vance@example.com / 702-555-0143). Signed in, added the Zip Hoodie (SKU-HOODIE), calculated shipping for 89101, and clicked Pay Now with my test card 4242 4242 4242 4242.
-POST /api/checkout returned a 500 error right when I submitted payment (my session token was Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJtYXJjdXMudmFuY2UiLCJyb2xlIjoiYnV5ZXIifQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c).
+Hi, checkout errors out for me.
+Steps: 1) log in 2) add the hoodie 3) zip 89101 4) Pay -> "Something went wrong"
+In case it helps, here's what my browser shows for my login: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzQ0MSIsInJvbGUiOiJidXllciJ9.c2lnbmF0dXJlX2Zha2VfZm9yX3Rlc3Rpbmc
+You can reach me at marcus.vance@example.com or 702-555-0143. My card is 4242 4242 4242 4242 if you need to test with it.

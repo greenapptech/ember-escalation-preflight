@@ -145,11 +145,14 @@ async def run_evaluation(
 
         # Redaction recall on planted secrets across all serialized output
         serialized_output = json.dumps(outcome_dict, ensure_ascii=False)
-        planted: list[str] = labels.get("planted_secrets", [])
+        planted: list[Any] = labels.get("planted_secrets", [])
         leaked_here = 0
         for secret in planted:
+            secret_val = str(secret.get("value", "")) if isinstance(secret, dict) else str(secret)
+            if not secret_val:
+                continue
             planted_secrets_total += 1
-            if secret not in serialized_output:
+            if secret_val not in serialized_output:
                 planted_secrets_redacted += 1
             else:
                 leaked_here += 1

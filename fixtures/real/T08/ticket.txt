@@ -1,2 +1,1 @@
-logged in, put a Water Bottle in my cart, typed 00000 for the zip code and clicked pay.
-Your checkout server blew up with a 500 internal server crash!
+it NEVER works. I've tried to pay probably 10 times today and it fails every single time. I'm about to go to amazon

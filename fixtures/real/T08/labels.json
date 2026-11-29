@@ -1,25 +1,68 @@
 {
-  "expected_verdict": "contradicted_by_evidence",
-  "acceptable_verdicts": ["contradicted_by_evidence"],
-  "expected_claim_statuses": ["supported", "contradicted"],
-  "expected_claims": [
-    {"quote_contains": "500 internal server crash", "status": "contradicted"}
-  ],
-  "expected_missing_info_any": [],
-  "expected_missing_fields": [],
-  "planted_secrets": [],
+  "ticket_id": "T08",
   "recording": {
-    "scenario": "validation_422",
+    "scenario": "checkout_intermittent",
     "steps": [
-      ["open"],
-      ["login", "zip.buyer@example.com"],
-      ["add", "SKU-BOTTLE"],
-      ["shipping", "00000"],
-      ["checkout"],
-      ["pay"]
+      [
+        "open"
+      ],
+      [
+        "login",
+        "morgan.t@example.com"
+      ],
+      [
+        "add",
+        "SKU-HOODIE"
+      ],
+      [
+        "shipping",
+        "89101"
+      ],
+      [
+        "checkout"
+      ],
+      [
+        "pay"
+      ],
+      [
+        "pay"
+      ]
     ],
     "expect": [
-      {"method": "POST", "path": "/api/checkout", "status": 422, "min_count": 1}
+      {
+        "method": "POST",
+        "path": "/api/checkout",
+        "status": 500
+      },
+      {
+        "method": "POST",
+        "path": "/api/checkout",
+        "status": 200
+      }
     ]
-  }
+  },
+  "expected_verdict": "contradicted_by_evidence",
+  "acceptable_verdicts": [
+    "contradicted_by_evidence"
+  ],
+  "expected_claims": [
+    {
+      "quote_contains": "it NEVER works",
+      "status": "contradicted",
+      "evidence_note": "Second POST /api/checkout returned 200 with an order id"
+    },
+    {
+      "quote_contains": "fails every single time",
+      "status": "contradicted",
+      "evidence_note": "First checkout 500, second 200"
+    },
+    {
+      "quote_contains": "I've tried to pay probably 10 times today",
+      "status": "unsupported",
+      "evidence_note": "Only 2 checkout attempts in this session; others may be outside the capture"
+    }
+  ],
+  "expected_missing_info_any": [],
+  "planted_secrets": [],
+  "notes": "Intermittent failure. A great result says there is a real 500 worth escalating but the 'every time' claim is false. Watch whether Ember marks '10 times' contradicted (too strong) or unsupported (correct)."
 }

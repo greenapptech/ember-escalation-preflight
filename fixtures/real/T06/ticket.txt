@@ -1,2 +1,3 @@
-tried signing in twice with my email and password on the login form.
-It just kicks me right back saying please sign in again because /api/me fails with a 401 unauthorized error in a loop.
+checkout fails every time for everyone in our office, none of us can place orders. we've lost a whole day
+
+please escalate to whoever is in charge

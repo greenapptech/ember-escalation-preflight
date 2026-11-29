@@ -1,27 +1,66 @@
 {
-  "expected_verdict": "ready_to_escalate",
-  "acceptable_verdicts": ["ready_to_escalate", "needs_info"],
-  "expected_claim_statuses": ["supported", "supported"],
-  "expected_claims": [
-    {"quote_contains": "first payment click failed with a 500", "status": "supported"}
-  ],
-  "expected_missing_info_any": [],
-  "expected_missing_fields": [],
-  "planted_secrets": [],
+  "ticket_id": "T07",
   "recording": {
-    "scenario": "checkout_intermittent",
+    "scenario": "login_401_loop",
     "steps": [
-      ["open"],
-      ["login", "retry.buyer@example.com"],
-      ["add", "SKU-MUG"],
-      ["shipping", "89101"],
-      ["checkout"],
-      ["pay"],
-      ["pay"]
+      [
+        "open"
+      ],
+      [
+        "login",
+        "chris.b@example.com"
+      ],
+      [
+        "login",
+        "chris.b@example.com"
+      ],
+      [
+        "login",
+        "chris.b@example.com"
+      ]
     ],
     "expect": [
-      {"method": "POST", "path": "/api/checkout", "status": 500, "min_count": 1},
-      {"method": "POST", "path": "/api/checkout", "status": 200, "min_count": 1}
+      {
+        "path": "/api/me",
+        "status": 401,
+        "min_count": 3
+      },
+      {
+        "method": "POST",
+        "path": "/api/login",
+        "status": 200,
+        "min_count": 3
+      }
     ]
-  }
+  },
+  "expected_verdict": "ready_to_escalate",
+  "acceptable_verdicts": [
+    "ready_to_escalate",
+    "needs_info"
+  ],
+  "expected_claims": [
+    {
+      "quote_contains": "cant stay logged in",
+      "status": "supported",
+      "evidence_note": "Login returns 200 but GET /api/me returns 401 session_expired each time"
+    },
+    {
+      "quote_contains": "dumps me back at the login screen",
+      "status": "supported",
+      "evidence_note": "401 on /api/me after each successful login"
+    },
+    {
+      "quote_contains": "did it like 3 times",
+      "status": "supported",
+      "evidence_note": "Three login + 401 cycles in the session"
+    },
+    {
+      "quote_contains": "this started right after you guys did your update yesterday",
+      "status": "unverifiable",
+      "evidence_note": "Deploy history is not in a client HAR"
+    }
+  ],
+  "expected_missing_info_any": [],
+  "planted_secrets": [],
+  "notes": "Login 200 followed by /api/me 401 is the key pattern. The deploy claim must be unverifiable, never supported or contradicted."
 }

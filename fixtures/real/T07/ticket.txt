@@ -1,2 +1,3 @@
-signed in, added the Ember Mug, got shipping for 89101, and hit Pay Now twice.
-The first payment click failed with a 500 error on checkout, and when I clicked pay a second time it finally went through.
+cant stay logged in. i sign in, it flashes for a sec and then dumps me back at the login screen. did it like 3 times
+
+this started right after you guys did your update yesterday i think

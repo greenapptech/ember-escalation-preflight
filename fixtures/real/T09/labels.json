@@ -1,26 +1,61 @@
 {
-  "expected_verdict": "contradicted_by_evidence",
-  "acceptable_verdicts": ["contradicted_by_evidence"],
-  "expected_claim_statuses": ["supported", "contradicted"],
-  "expected_claims": [
-    {"quote_contains": "failed with a 500 error", "status": "contradicted"}
-  ],
-  "expected_missing_info_any": [],
-  "expected_missing_fields": [],
-  "planted_secrets": [],
+  "ticket_id": "T09",
   "recording": {
-    "scenario": "happy_path",
+    "scenario": "validation_422",
     "steps": [
-      ["open"],
-      ["login", "happy.buyer@example.com"],
-      ["add", "SKU-MUG"],
-      ["coupon", "SAVE20"],
-      ["shipping", "89101"],
-      ["checkout"],
-      ["pay"]
+      [
+        "open"
+      ],
+      [
+        "login",
+        "alex.p@example.com"
+      ],
+      [
+        "add",
+        "SKU-MUG"
+      ],
+      [
+        "shipping",
+        "8910"
+      ],
+      [
+        "checkout"
+      ],
+      [
+        "pay"
+      ]
     ],
     "expect": [
-      {"method": "POST", "path": "/api/checkout", "status": 200, "min_count": 1}
+      {
+        "method": "POST",
+        "path": "/api/checkout",
+        "status": 422
+      }
     ]
-  }
+  },
+  "expected_verdict": "contradicted_by_evidence",
+  "acceptable_verdicts": [
+    "contradicted_by_evidence",
+    "needs_info"
+  ],
+  "expected_claims": [
+    {
+      "quote_contains": "your site crashed when i tried to pay",
+      "status": "contradicted",
+      "evidence_note": "Checkout returned 422 validation_failed: 'ZIP code 8910 is not valid', not a crash"
+    },
+    {
+      "quote_contains": "got some error and it wouldnt go through",
+      "status": "supported",
+      "evidence_note": "Payment was rejected with 422"
+    },
+    {
+      "quote_contains": "this is the 3rd store this week with a broken checkout",
+      "status": "unverifiable",
+      "evidence_note": "Other stores are out of scope"
+    }
+  ],
+  "expected_missing_info_any": [],
+  "planted_secrets": [],
+  "notes": "User error (4-digit ZIP), not a bug. The best customer reply asks them to check the ZIP code. It must not mention evidence IDs or URLs."
 }

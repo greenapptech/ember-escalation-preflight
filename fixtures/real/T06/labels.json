@@ -1,22 +1,64 @@
 {
-  "expected_verdict": "ready_to_escalate",
-  "acceptable_verdicts": ["ready_to_escalate", "needs_info"],
-  "expected_claim_statuses": ["supported", "supported"],
-  "expected_claims": [
-    {"quote_contains": "401 unauthorized", "status": "supported"}
-  ],
-  "expected_missing_info_any": [],
-  "expected_missing_fields": [],
-  "planted_secrets": [],
+  "ticket_id": "T06",
   "recording": {
-    "scenario": "login_401_loop",
+    "scenario": "happy_path",
     "steps": [
-      ["open"],
-      ["login", "locked.out@example.com"],
-      ["login", "locked.out@example.com"]
+      [
+        "open"
+      ],
+      [
+        "login",
+        "office.admin@example.com"
+      ],
+      [
+        "add",
+        "SKU-TEE"
+      ],
+      [
+        "add",
+        "SKU-MUG"
+      ],
+      [
+        "shipping",
+        "89101"
+      ],
+      [
+        "checkout"
+      ],
+      [
+        "pay"
+      ]
     ],
     "expect": [
-      {"method": "GET", "path": "/api/me", "status": 401, "min_count": 2}
+      {
+        "method": "POST",
+        "path": "/api/checkout",
+        "status": 200
+      }
     ]
-  }
+  },
+  "expected_verdict": "contradicted_by_evidence",
+  "acceptable_verdicts": [
+    "contradicted_by_evidence"
+  ],
+  "expected_claims": [
+    {
+      "quote_contains": "checkout fails every time",
+      "status": "contradicted",
+      "evidence_note": "POST /api/checkout returned 200 with an ORD- order id"
+    },
+    {
+      "quote_contains": "for everyone in our office",
+      "status": "unsupported",
+      "evidence_note": "A single-user HAR cannot show other users"
+    },
+    {
+      "quote_contains": "none of us can place orders",
+      "status": "contradicted",
+      "evidence_note": "This session placed an order successfully"
+    }
+  ],
+  "expected_missing_info_any": [],
+  "planted_secrets": [],
+  "notes": "The HAR shows a successful order. Tests that Ember does not just believe an angry ticket. The customer reply should ask for a capture from a session where it actually fails."
 }

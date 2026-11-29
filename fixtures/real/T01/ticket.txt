@@ -1,2 +1,3 @@
-tried buying the Ember Mug twice after logging in and putting in zip 89101 for shipping.
-Both times I clicked pay it just threw a 500 error on /api/checkout and the console says checkout failed 500.
+hey so checkout is just broken?? i put the mug and the tshirt in my cart, went to pay and it says something went wrong try again later. tried again same thing.
+
+i really need this before friday can someone look at it

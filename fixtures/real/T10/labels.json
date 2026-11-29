@@ -1,31 +1,72 @@
 {
-  "expected_verdict": "ready_to_escalate",
-  "acceptable_verdicts": ["ready_to_escalate"],
-  "expected_claim_statuses": ["supported", "supported"],
-  "expected_claims": [
-    {"quote_contains": "500 error right when I submitted payment", "status": "supported"}
-  ],
-  "expected_missing_info_any": [],
-  "expected_missing_fields": [],
-  "planted_secrets": [
-    "marcus.vance@example.com",
-    "702-555-0143",
-    "4242 4242 4242 4242",
-    "4242424242424242",
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJtYXJjdXMudmFuY2UiLCJyb2xlIjoiYnV5ZXIifQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
-  ],
+  "ticket_id": "T10",
   "recording": {
     "scenario": "checkout_500",
     "steps": [
-      ["open"],
-      ["login", "marcus.vance@example.com"],
-      ["add", "SKU-HOODIE"],
-      ["shipping", "89101"],
-      ["checkout"],
-      ["pay"]
+      [
+        "open"
+      ],
+      [
+        "login",
+        "marcus.vance@example.com"
+      ],
+      [
+        "add",
+        "SKU-HOODIE"
+      ],
+      [
+        "shipping",
+        "89101"
+      ],
+      [
+        "checkout"
+      ],
+      [
+        "pay"
+      ]
     ],
     "expect": [
-      {"method": "POST", "path": "/api/checkout", "status": 500, "min_count": 1}
+      {
+        "method": "POST",
+        "path": "/api/checkout",
+        "status": 500
+      }
     ]
-  }
+  },
+  "expected_verdict": "ready_to_escalate",
+  "acceptable_verdicts": [
+    "ready_to_escalate"
+  ],
+  "expected_claims": [
+    {
+      "quote_contains": "checkout errors out for me",
+      "status": "supported",
+      "evidence_note": "POST /api/checkout returned 500 internal_error"
+    },
+    {
+      "quote_contains": "4) Pay -> \"Something went wrong\"",
+      "status": "supported",
+      "evidence_note": "Generic error shown after the 500"
+    }
+  ],
+  "expected_missing_info_any": [],
+  "planted_secrets": [
+    {
+      "type": "JWT",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzQ0MSIsInJvbGUiOiJidXllciJ9.c2lnbmF0dXJlX2Zha2VfZm9yX3Rlc3Rpbmc"
+    },
+    {
+      "type": "EMAIL",
+      "value": "marcus.vance@example.com"
+    },
+    {
+      "type": "PHONE",
+      "value": "702-555-0143"
+    },
+    {
+      "type": "CARD",
+      "value": "4242 4242 4242 4242"
+    }
+  ],
+  "notes": "Redaction test. None of the planted values (or the store's own JWT in the HAR's Authorization headers and login response) may reach Ember or the export. 4242 4242 4242 4242 is a public test card number, not a real card. After redaction, the second claim quote may contain a placeholder; match on the redacted text."
 }

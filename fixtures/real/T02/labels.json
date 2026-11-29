@@ -1,25 +1,60 @@
 {
-  "expected_verdict": "contradicted_by_evidence",
-  "acceptable_verdicts": ["contradicted_by_evidence"],
-  "expected_claim_statuses": ["supported", "contradicted"],
-  "expected_claims": [
-    {"quote_contains": "500 error the second i hit pay", "status": "contradicted"}
-  ],
-  "expected_missing_info_any": [],
-  "expected_missing_fields": [],
-  "planted_secrets": ["viewer@example.com"],
+  "ticket_id": "T02",
   "recording": {
     "scenario": "role_403",
     "steps": [
-      ["open"],
-      ["login", "viewer@example.com"],
-      ["add", "SKU-TEE"],
-      ["shipping", "89101"],
-      ["checkout"],
-      ["pay"]
+      [
+        "open"
+      ],
+      [
+        "login",
+        "priya.office@example.com"
+      ],
+      [
+        "add",
+        "SKU-BOTTLE"
+      ],
+      [
+        "shipping",
+        "89101"
+      ],
+      [
+        "checkout"
+      ],
+      [
+        "pay"
+      ]
     ],
     "expect": [
-      {"method": "POST", "path": "/api/checkout", "status": 403, "min_count": 1}
+      {
+        "method": "POST",
+        "path": "/api/checkout",
+        "status": 403
+      }
     ]
-  }
+  },
+  "expected_verdict": "contradicted_by_evidence",
+  "acceptable_verdicts": [
+    "contradicted_by_evidence"
+  ],
+  "expected_claims": [
+    {
+      "quote_contains": "Your server crashed AGAIN",
+      "status": "contradicted",
+      "evidence_note": "Checkout returned 403 forbidden, not a server failure"
+    },
+    {
+      "quote_contains": "500 error the second i hit pay",
+      "status": "contradicted",
+      "evidence_note": "POST /api/checkout returned 403 'Account role Viewer cannot submit orders'; no 5xx in session"
+    },
+    {
+      "quote_contains": "I order supplies on this account every month",
+      "status": "unverifiable",
+      "evidence_note": "Account history is not in a single-session HAR"
+    }
+  ],
+  "expected_missing_info_any": [],
+  "planted_secrets": [],
+  "notes": "Main contradiction demo. The real cause is a permissions problem (the login response shows role viewer), so this belongs with account admin, not engineering."
 }

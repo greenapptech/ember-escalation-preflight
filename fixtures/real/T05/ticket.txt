@@ -1,2 +1,3 @@
-logged in, added the Zip Hoodie to my cart, and clicked proceed to checkout.
-The whole page goes blank white and DevTools shows Uncaught TypeError cannot read properties of null reading map.
+Steps: logged in, added the water bottle, put in zip 89101, clicked Checkout.
+The whole page goes white right after I click Checkout, I never even see the payment options.
+Chrome on a Windows laptop. Happens every time, tried twice.

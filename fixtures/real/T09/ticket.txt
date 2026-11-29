@@ -1,2 +1,3 @@
-signed in, added an Ember Mug, applied coupon SAVE20, got shipping for 89101, and clicked pay.
-Checkout completely failed with a 500 error and never placed my order.
+your site crashed when i tried to pay. got some error and it wouldnt go through
+
+this is the 3rd store this week with a broken checkout lol
