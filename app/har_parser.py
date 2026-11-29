@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import json
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -58,12 +59,34 @@ class ParseHarResult:
 
 
 def parse_har(
-    har_input: str | bytes | dict[str, Any],
+    har_input: str | bytes | dict[str, Any] | Path,
     redactor: TicketRedactor,
-    sidecar_console: list[dict[str, Any]] | None = None,
+    sidecar_console: list[dict[str, Any]] | str | Path | None = None,
 ) -> ParseHarResult:
     """Parse HAR 1.2 data and redact all headers, URLs, and body excerpts."""
     result = ParseHarResult()
+
+    if isinstance(har_input, Path):
+        if sidecar_console is None and (har_input.parent / "console.json").exists():
+            sidecar_console = har_input.parent / "console.json"
+        try:
+            har_input = har_input.read_text(encoding="utf-8")
+        except Exception as exc:
+            result.warnings.append(f"Failed to read HAR file: {exc}")
+            return result
+
+    if isinstance(sidecar_console, Path):
+        try:
+            sidecar_console = json.loads(sidecar_console.read_text(encoding="utf-8"))
+        except Exception as exc:
+            result.warnings.append(f"Failed to read console.json sidecar: {exc}")
+            sidecar_console = None
+    elif isinstance(sidecar_console, str):
+        try:
+            sidecar_console = json.loads(sidecar_console)
+        except Exception as exc:
+            result.warnings.append(f"Failed to parse console.json sidecar string: {exc}")
+            sidecar_console = None
 
     if isinstance(har_input, (str, bytes)):
         try:
@@ -120,12 +143,14 @@ def parse_har(
             raw_status = resp.get("status", 0)
             try:
                 status = int(raw_status) if raw_status is not None else 0
-                if status < 0:
-                    status = 0
+                if status < -1:
+                    status = -1
             except (ValueError, TypeError):
                 status = 0
 
             status_text = str(resp.get("statusText") or "")
+            raw_failure = resp.get("_failureText") or entry.get("_failureText") or ""
+            failure_text = redactor.redact_text(str(raw_failure)) if raw_failure else ""
             raw_time = entry.get("time", 0.0)
             try:
                 time_ms = float(raw_time) if raw_time is not None else 0.0
@@ -178,6 +203,7 @@ def parse_har(
                 request_body_excerpt=redacted_req_body,
                 response_body_excerpt=redacted_resp_body,
                 page_ref=page_ref,
+                failure_text=failure_text,
             )
             result.entries.append(ev)
             req_idx += 1
@@ -207,17 +233,20 @@ def parse_har(
     for c_idx, c_obj in enumerate(raw_console):
         c_time = str(c_obj.get("timestamp") or c_obj.get("startedDateTime") or "")
         c_level = str(c_obj.get("level") or c_obj.get("type") or "error").lower()
-        c_msg_raw = str(c_obj.get("message") or c_obj.get("text") or "")
+        c_msg_raw = str(c_obj.get("text") or c_obj.get("message") or "")
         c_msg = redactor.redact_text(c_msg_raw)[:BODY_EXCERPT_LIMIT]
+        c_url = redactor.redact_url(str(c_obj.get("url") or ""))
         c_page = str(c_obj.get("pageref") or c_obj.get("page_ref") or "")
         result.console_entries.append(
             Evidence(
                 evidence_id=f"C{c_idx:04d}",
                 kind="console",
                 started_at=c_time,
+                url=c_url,
                 page_ref=c_page,
                 console_level=c_level,
                 console_message=c_msg,
+                console_url=c_url,
             )
         )
 

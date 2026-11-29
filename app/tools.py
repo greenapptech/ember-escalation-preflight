@@ -73,16 +73,19 @@ def list_failed_requests(
 
     matched = []
     for req in store.requests:
-        is_failed = (req.status >= min_status) or (include_status_zero and req.status == 0)
+        is_failed = (req.status >= min_status) or (include_status_zero and req.status <= 0)
         if is_failed:
-            matched.append({
+            item: dict[str, Any] = {
                 "evidence_id": req.evidence_id,
                 "method": req.method,
                 "path": req.path,
                 "status": req.status,
                 "started_at": req.started_at,
                 "time_ms": req.time_ms,
-            })
+            }
+            if req.failure_text:
+                item["_failureText"] = req.failure_text
+            matched.append(item)
 
     truncated = len(matched) > limit
     return {
@@ -174,6 +177,7 @@ def search_entries(
                     "evidence_id": con.evidence_id,
                     "field": "console",
                     "level": con.console_level,
+                    "url": con.console_url,
                     "snippet": _extract_snippet(con.console_message),
                 })
 
@@ -203,7 +207,7 @@ def get_timeline(
         if end and ev.started_at and ev.started_at > end:
             continue
         if ev.kind == "request":
-            events.append({
+            ev_item: dict[str, Any] = {
                 "evidence_id": ev.evidence_id,
                 "kind": "request",
                 "started_at": ev.started_at,
@@ -211,13 +215,17 @@ def get_timeline(
                 "path": ev.path,
                 "status": ev.status,
                 "time_ms": ev.time_ms,
-            })
+            }
+            if ev.failure_text:
+                ev_item["_failureText"] = ev.failure_text
+            events.append(ev_item)
         else:
             events.append({
                 "evidence_id": ev.evidence_id,
                 "kind": "console",
                 "started_at": ev.started_at,
                 "level": ev.console_level,
+                "url": ev.console_url,
                 "message": ev.console_message[:160],
             })
 
@@ -242,6 +250,7 @@ def get_console_errors(store: EvidenceStore, limit: int = 20) -> dict[str, Any]:
                 "evidence_id": con.evidence_id,
                 "started_at": con.started_at,
                 "level": con.console_level,
+                "url": con.console_url,
                 "message": con.console_message[:300],
             })
 
@@ -255,7 +264,7 @@ def get_console_errors(store: EvidenceStore, limit: int = 20) -> dict[str, Any]:
 
 def get_session_stats(store: EvidenceStore) -> dict[str, Any]:
     total = len(store.requests)
-    histogram: dict[str, int] = {"2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0, "status_0": 0, "other": 0}
+    histogram: dict[str, int] = {"2xx": 0, "3xx": 0, "4xx": 0, "5xx": 0, "status_0_or_neg1": 0, "other": 0}
     failed_count = 0
     slow_requests = []
     hosts: set[str] = set()
@@ -273,8 +282,8 @@ def get_session_stats(store: EvidenceStore) -> dict[str, Any]:
         if r.started_at:
             timestamps.append(r.started_at)
 
-        if r.status == 0:
-            histogram["status_0"] += 1
+        if r.status <= 0:
+            histogram["status_0_or_neg1"] += 1
             failed_count += 1
         elif 200 <= r.status < 300:
             histogram["2xx"] += 1

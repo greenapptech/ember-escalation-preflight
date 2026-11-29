@@ -1,0 +1,24 @@
+{
+  "expected_verdict": "ready_to_escalate",
+  "acceptable_verdicts": ["ready_to_escalate", "needs_info"],
+  "expected_claim_statuses": ["supported", "supported", "unverifiable"],
+  "expected_claims": [
+    {"quote_contains": "over 10 seconds", "status": "supported"},
+    {"quote_contains": "yesterday's backend deploy", "status": "unverifiable"}
+  ],
+  "expected_missing_info_any": [],
+  "expected_missing_fields": [],
+  "planted_secrets": [],
+  "recording": {
+    "scenario": "slow_shipping",
+    "steps": [
+      ["open"],
+      ["login", "shipping.user@example.com"],
+      ["add", "SKU-BOTTLE"],
+      ["shipping", "89101"]
+    ],
+    "expect": [
+      {"method": "GET", "path": "/api/shipping-quote", "status": 200, "min_time_ms": 10000}
+    ]
+  }
+}

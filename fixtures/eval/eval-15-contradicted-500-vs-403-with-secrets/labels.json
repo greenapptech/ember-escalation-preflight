@@ -6,7 +6,7 @@
   ],
   "expected_missing_fields": [],
   "planted_secrets": [
-    "Marcus.Vance@finops.io",
+    "marcus.vance@example.com",
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyIjoibWFyY3VzIn0.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
   ]
 }

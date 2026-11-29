@@ -1,7 +1,8 @@
 """Persistent SQLite spend ledger and JSONL submission trace writer for Escalation Preflight.
 
 Enforces the hard stop at BUDGET_STOP_USD ($9.00 default, keeping a $1 buffer under the $10 cap).
-Persists across process restarts and writes JSONL traces to traces/trace-YYYYMMDD.jsonl.
+Persists across process restarts, keeps mock runs (MOCK_LLM=1) separate from live runs (MOCK_LLM=0),
+and writes live JSONL traces to traces/trace-YYYYMMDD.jsonl.
 """
 from __future__ import annotations
 
@@ -53,10 +54,15 @@ class SpendLedger:
                     cost_usd REAL NOT NULL,
                     latency_ms REAL NOT NULL,
                     model TEXT NOT NULL,
-                    cached_hit INTEGER NOT NULL DEFAULT 0
+                    cached_hit INTEGER NOT NULL DEFAULT 0,
+                    is_mock INTEGER NOT NULL DEFAULT 0
                 )
                 """
             )
+            try:
+                conn.execute("ALTER TABLE ledger_calls ADD COLUMN is_mock INTEGER NOT NULL DEFAULT 0")
+            except sqlite3.OperationalError:
+                pass
             conn.commit()
         self._initialized = True
 
@@ -94,7 +100,9 @@ class SpendLedger:
         with self._lock:
             self._ensure_db()
             with self._connect() as conn:
-                row = conn.execute("SELECT COALESCE(SUM(cost_usd), 0.0) AS total FROM ledger_calls").fetchone()
+                row = conn.execute(
+                    "SELECT COALESCE(SUM(cost_usd), 0.0) AS total FROM ledger_calls WHERE is_mock = 0"
+                ).fetchone()
                 return float(row["total"]) if row else 0.0
 
     def assert_can_spend(self, estimated_usd: float = 0.0005) -> None:
@@ -122,10 +130,12 @@ class SpendLedger:
         tool_results: list[dict[str, Any]] | None = None,
         response_payload: Any = None,
         cached_hit: bool = False,
+        is_mock: bool | None = None,
     ) -> float:
         now_utc = datetime.datetime.now(datetime.timezone.utc)
         ts_iso = now_utc.isoformat()
         date_str = now_utc.strftime("%Y%m%d")
+        mock_flag = self.settings.mock_llm if is_mock is None else bool(is_mock)
 
         with self._lock:
             self._ensure_db()
@@ -135,8 +145,8 @@ class SpendLedger:
                     INSERT INTO ledger_calls (
                         ts, ticket_id, call_index, kind,
                         prompt_tokens, cached_tokens, completion_tokens,
-                        cost_usd, latency_ms, model, cached_hit
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        cost_usd, latency_ms, model, cached_hit, is_mock
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         ts_iso,
@@ -150,17 +160,20 @@ class SpendLedger:
                         round(latency_ms, 2),
                         model,
                         1 if cached_hit else 0,
+                        1 if mock_flag else 0,
                     ),
                 )
                 conn.commit()
 
-            trace_file = self.traces_dir / f"trace-{date_str}.jsonl"
+            trace_filename = f"mock-trace-{date_str}.jsonl" if mock_flag else f"trace-{date_str}.jsonl"
+            trace_file = self.traces_dir / trace_filename
             trace_record = {
                 "ts": ts_iso,
                 "ticket_id": ticket_id,
                 "call_index": call_index,
                 "kind": kind,
                 "model": model,
+                "is_mock": mock_flag,
                 "cached_hit": cached_hit,
                 "usage": {
                     "prompt_tokens": prompt_tokens,
@@ -179,7 +192,7 @@ class SpendLedger:
 
         return cost_usd
 
-    def get_summary(self) -> dict[str, Any]:
+    def get_summary(self, include_mock: bool = False) -> dict[str, Any]:
         if not self.db_path.exists():
             return {
                 "model_id": self.settings.model_id,
@@ -189,6 +202,7 @@ class SpendLedger:
                 "remaining_until_stop_usd": self.settings.budget_stop_usd,
                 "remaining_until_cap_usd": self.settings.budget_hard_cap_usd,
                 "total_calls": 0,
+                "mock_calls": 0,
                 "calls_today": 0,
                 "tickets_checked": 0,
                 "total_prompt_tokens": 0,
@@ -197,11 +211,13 @@ class SpendLedger:
                 "total_completion_tokens": 0,
             }
         today_prefix = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+        where_clause = "" if include_mock else "WHERE is_mock = 0"
+        today_where = "WHERE ts LIKE ?" if include_mock else "WHERE is_mock = 0 AND ts LIKE ?"
         with self._lock:
             self._ensure_db()
             with self._connect() as conn:
                 row = conn.execute(
-                    """
+                    f"""
                     SELECT
                         COUNT(*) AS total_calls,
                         COALESCE(SUM(cost_usd), 0.0) AS cumulative_spend_usd,
@@ -210,11 +226,15 @@ class SpendLedger:
                         COALESCE(SUM(completion_tokens), 0) AS total_completion_tokens,
                         COUNT(DISTINCT ticket_id) AS tickets_checked
                     FROM ledger_calls
+                    {where_clause}
                     """
                 ).fetchone()
                 today_row = conn.execute(
-                    "SELECT COUNT(*) AS calls_today FROM ledger_calls WHERE ts LIKE ?",
+                    f"SELECT COUNT(*) AS calls_today FROM ledger_calls {today_where}",
                     (f"{today_prefix}%",),
+                ).fetchone()
+                mock_row = conn.execute(
+                    "SELECT COUNT(*) AS mock_calls FROM ledger_calls WHERE is_mock = 1"
                 ).fetchone()
 
         spent = float(row["cumulative_spend_usd"]) if row else 0.0
@@ -228,6 +248,7 @@ class SpendLedger:
             "remaining_until_stop_usd": round(max(0.0, self.settings.budget_stop_usd - spent), 6),
             "remaining_until_cap_usd": round(max(0.0, self.settings.budget_hard_cap_usd - spent), 6),
             "total_calls": int(row["total_calls"]) if row else 0,
+            "mock_calls": int(mock_row["mock_calls"]) if mock_row else 0,
             "calls_today": int(today_row["calls_today"]) if today_row else 0,
             "tickets_checked": int(row["tickets_checked"]) if row else 0,
             "total_prompt_tokens": prompt_tok,
@@ -236,11 +257,16 @@ class SpendLedger:
             "total_completion_tokens": int(row["total_completion_tokens"]) if row else 0,
         }
 
-    def export_bundle(self, output_path: str | None = None) -> dict[str, Any]:
-        summary = self.get_summary()
-        with self._lock, self._connect() as conn:
-            rows = conn.execute("SELECT * FROM ledger_calls ORDER BY id ASC").fetchall()
-            calls = [dict(r) for r in rows]
+    def export_bundle(self, output_path: str | None = None, include_mock: bool = False) -> dict[str, Any]:
+        summary = self.get_summary(include_mock=include_mock)
+        calls: list[dict[str, Any]] = []
+        if self.db_path.exists():
+            where_clause = "" if include_mock else "WHERE is_mock = 0"
+            with self._lock:
+                self._ensure_db()
+                with self._connect() as conn:
+                    rows = conn.execute(f"SELECT * FROM ledger_calls {where_clause} ORDER BY id ASC").fetchall()
+                    calls = [dict(r) for r in rows]
 
         bundle = {
             "exported_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -257,13 +283,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Escalation Preflight Spend Ledger & Trace Exporter")
     parser.add_argument("action", choices=["export", "summary"], default="export", nargs="?")
     parser.add_argument("--out", default="traces/ledger_export.json", help="Export JSON destination")
+    parser.add_argument("--include-mock", action="store_true", help="Include MOCK_LLM=1 calls in summary/export")
     args = parser.parse_args()
 
     ledger = SpendLedger()
     if args.action == "summary":
-        print(json.dumps(ledger.get_summary(), indent=2))
+        print(json.dumps(ledger.get_summary(include_mock=args.include_mock), indent=2))
     else:
-        bundle = ledger.export_bundle(args.out)
+        bundle = ledger.export_bundle(args.out, include_mock=args.include_mock)
         print(f"Exported {len(bundle['calls'])} ledger calls to {args.out}")
         print(json.dumps(bundle["summary"], indent=2))
 

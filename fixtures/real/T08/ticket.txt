@@ -1,0 +1,2 @@
+logged in, put a Water Bottle in my cart, typed 00000 for the zip code and clicked pay.
+Your checkout server blew up with a 500 internal server crash!

@@ -1,0 +1,24 @@
+{
+  "expected_verdict": "ready_to_escalate",
+  "acceptable_verdicts": ["ready_to_escalate", "needs_info"],
+  "expected_claim_statuses": ["supported", "supported"],
+  "expected_claims": [
+    {"quote_contains": "Uncaught TypeError", "status": "supported"}
+  ],
+  "expected_missing_info_any": [],
+  "expected_missing_fields": [],
+  "planted_secrets": [],
+  "recording": {
+    "scenario": "js_error_payment",
+    "steps": [
+      ["open"],
+      ["login", "js.buyer@example.com"],
+      ["add", "SKU-HOODIE"],
+      ["checkout"]
+    ],
+    "expect": [
+      {"method": "GET", "path": "/api/payment-config", "status": 200},
+      {"console_contains": "TypeError"}
+    ]
+  }
+}

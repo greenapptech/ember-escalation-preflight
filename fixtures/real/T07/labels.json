@@ -1,0 +1,27 @@
+{
+  "expected_verdict": "ready_to_escalate",
+  "acceptable_verdicts": ["ready_to_escalate", "needs_info"],
+  "expected_claim_statuses": ["supported", "supported"],
+  "expected_claims": [
+    {"quote_contains": "first payment click failed with a 500", "status": "supported"}
+  ],
+  "expected_missing_info_any": [],
+  "expected_missing_fields": [],
+  "planted_secrets": [],
+  "recording": {
+    "scenario": "checkout_intermittent",
+    "steps": [
+      ["open"],
+      ["login", "retry.buyer@example.com"],
+      ["add", "SKU-MUG"],
+      ["shipping", "89101"],
+      ["checkout"],
+      ["pay"],
+      ["pay"]
+    ],
+    "expect": [
+      {"method": "POST", "path": "/api/checkout", "status": 500, "min_count": 1},
+      {"method": "POST", "path": "/api/checkout", "status": 200, "min_count": 1}
+    ]
+  }
+}

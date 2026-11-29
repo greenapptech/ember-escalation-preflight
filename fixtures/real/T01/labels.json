@@ -1,0 +1,28 @@
+{
+  "expected_verdict": "ready_to_escalate",
+  "acceptable_verdicts": ["ready_to_escalate", "needs_info"],
+  "expected_claim_statuses": ["supported", "supported"],
+  "expected_claims": [
+    {"quote_contains": "500 error on /api/checkout", "status": "supported"},
+    {"quote_contains": "console says checkout failed 500", "status": "supported"}
+  ],
+  "expected_missing_info_any": [],
+  "expected_missing_fields": [],
+  "planted_secrets": [],
+  "recording": {
+    "scenario": "checkout_500",
+    "steps": [
+      ["open"],
+      ["login", "alex.buyer@example.com"],
+      ["add", "SKU-MUG"],
+      ["shipping", "89101"],
+      ["checkout"],
+      ["pay"],
+      ["pay"]
+    ],
+    "expect": [
+      {"method": "POST", "path": "/api/checkout", "status": 500, "min_count": 2},
+      {"console_contains": "checkout failed"}
+    ]
+  }
+}

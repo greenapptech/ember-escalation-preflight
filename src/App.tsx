@@ -131,7 +131,7 @@ interface EvalSummary {
   tickets_evaluated: number;
   verdict_accuracy: number;
   claim_status_accuracy: number;
-  missing_info_recall: number;
+  missing_info_recall: number | string;
   invalid_citation_rate: number;
   redaction_recall: number;
   planted_secrets_tested: number;
@@ -1003,7 +1003,9 @@ export default function App() {
                   <div>
                     <div className="text-xs text-slate-500">Missing-Info Recall</div>
                     <div className="text-xl font-bold text-slate-900 mt-0.5">
-                      {(evalSummary.missing_info_recall * 100).toFixed(1)}%
+                      {typeof evalSummary.missing_info_recall === 'number'
+                        ? `${(evalSummary.missing_info_recall * 100).toFixed(1)}%`
+                        : evalSummary.missing_info_recall}
                     </div>
                   </div>
                   <div>

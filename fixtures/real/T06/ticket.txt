@@ -1,0 +1,2 @@
+tried signing in twice with my email and password on the login form.
+It just kicks me right back saying please sign in again because /api/me fails with a 401 unauthorized error in a loop.

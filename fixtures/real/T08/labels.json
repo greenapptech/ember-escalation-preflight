@@ -1,0 +1,25 @@
+{
+  "expected_verdict": "contradicted_by_evidence",
+  "acceptable_verdicts": ["contradicted_by_evidence"],
+  "expected_claim_statuses": ["supported", "contradicted"],
+  "expected_claims": [
+    {"quote_contains": "500 internal server crash", "status": "contradicted"}
+  ],
+  "expected_missing_info_any": [],
+  "expected_missing_fields": [],
+  "planted_secrets": [],
+  "recording": {
+    "scenario": "validation_422",
+    "steps": [
+      ["open"],
+      ["login", "zip.buyer@example.com"],
+      ["add", "SKU-BOTTLE"],
+      ["shipping", "00000"],
+      ["checkout"],
+      ["pay"]
+    ],
+    "expect": [
+      {"method": "POST", "path": "/api/checkout", "status": 422, "min_count": 1}
+    ]
+  }
+}

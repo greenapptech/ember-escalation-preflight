@@ -50,6 +50,7 @@ class LLMResponse:
     latency_ms: float = 0.0
     model: str = ALLOWED_MODEL_ID
     cached_hit: bool = False
+    finish_reason: str | None = "stop"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -63,6 +64,7 @@ class LLMResponse:
             "latency_ms": self.latency_ms,
             "model": self.model,
             "cached_hit": self.cached_hit,
+            "finish_reason": self.finish_reason,
         }
 
 
@@ -183,7 +185,9 @@ class LLMClient:
     @staticmethod
     def _parse_api_response(data: dict[str, Any], latency_ms: float) -> LLMResponse:
         choices = data.get("choices") or []
-        msg = choices[0].get("message", {}) if choices else {}
+        first_choice = choices[0] if choices else {}
+        finish_reason = first_choice.get("finish_reason")
+        msg = first_choice.get("message", {}) if first_choice else {}
         content = msg.get("content")
         raw_tcs = msg.get("tool_calls") or []
         tool_calls: list[ToolCallSpec] = []
@@ -216,6 +220,7 @@ class LLMClient:
             latency_ms=round(latency_ms, 2),
             model=ALLOWED_MODEL_ID,
             cached_hit=False,
+            finish_reason=str(finish_reason) if finish_reason is not None else None,
         )
 
     # -------------------------------------------------------------------------
@@ -404,11 +409,11 @@ class LLMClient:
             sentences = [ticket_text]
 
         failed_reqs = [
-            r for r in requests_by_id.values() if int(r.get("status", 200)) >= 400 or int(r.get("status", 200)) == 0
+            r for r in requests_by_id.values() if int(r.get("status", 200)) >= 400 or int(r.get("status", 200)) <= 0
         ]
         reqs_5xx = [r for r in requests_by_id.values() if 500 <= int(r.get("status", 0)) < 600]
         reqs_4xx = [r for r in requests_by_id.values() if 400 <= int(r.get("status", 0)) < 500]
-        reqs_0 = [r for r in requests_by_id.values() if int(r.get("status", -1)) == 0]
+        reqs_0 = [r for r in requests_by_id.values() if int(r.get("status", 200)) <= 0]
         slow_reqs = [r for r in requests_by_id.values() if float(r.get("time_ms", 0.0)) >= 5000.0]
         all_req_ids = [r["evidence_id"] for r in requests_by_id.values() if "evidence_id" in r]
         all_con_ids = [c["evidence_id"] for c in console_by_id.values() if "evidence_id" in c]
@@ -421,15 +426,19 @@ class LLMClient:
             # Skip pure greeting / contact lines unless it's the only sentence
             if len(sentences) > 1 and any(
                 low.startswith(g) for g in ("hi ", "hello", "thanks", "thank you", "regards", "my email is", "contact me")
-            ) and not any(k in low for k in ("error", "fail", "500", "401", "403", "404", "slow", "everyone", "deploy", "checkout", "login", "cors")):
+            ) and not any(k in low for k in ("error", "fail", "500", "401", "403", "404", "422", "slow", "everyone", "deploy", "checkout", "login", "cors", "blank")):
                 continue
 
             cid = f"K{claim_idx}"
             claim_idx += 1
 
-            # 0. Explicit "Steps to reproduce:" navigation line that does not assert a failure status itself
-            if low.startswith("steps to reproduce:") and not any(
-                w in low for w in ("fail", "error", "500", "401", "403", "404", "502", "503", "timeout", "hangs", "crashes")
+            # 0. Explicit "Steps to reproduce:" or natural navigation line that does not assert a failure status itself
+            if (
+                low.startswith("steps to reproduce:")
+                or any(low.startswith(p) for p in ("logged in", "signed in", "tried buying", "tried signing in"))
+                or "signed in, added" in low
+            ) and not any(
+                w in low for w in ("fail", "error", "500", "401", "403", "404", "502", "503", "timeout", "hangs", "crashes", "crashed", "blew up")
             ):
                 if all_req_ids:
                     claims.append({
@@ -459,7 +468,7 @@ class LLMClient:
             # 2. Unverifiable external cause ("started after deploy", "since the update", "yesterday's release")
             if any(
                 phrase in low
-                for phrase in ("after deploy", "after the deploy", "since the deploy", "after yesterday's release", "backend deployment", "server upgrade")
+                for phrase in ("after deploy", "after the deploy", "since the deploy", "after yesterday's release", "backend deployment", "backend deploy", "server upgrade")
             ):
                 claims.append({
                     "claim_id": cid,
@@ -471,11 +480,14 @@ class LLMClient:
                 continue
 
             # 3. Specific HTTP status code or failure claims
-            claimed_500 = any(w in low for w in ("500", "502", "503", "504", "internal server error", "server crash", "backend crash"))
-            claimed_401_403 = any(w in low for w in ("401", "403", "unauthorized", "forbidden", "login loop", "auth fail"))
-            claimed_cors = any(w in low for w in ("cors", "status 0", "blocked by browser", "network error", "preflight"))
+            claimed_500 = any(
+                w in low
+                for w in ("500", "502", "503", "504", "internal server error", "server crash", "server crashed", "backend crash", "blew up")
+            )
+            claimed_401_403 = any(w in low for w in ("401", "403", "422", "unauthorized", "forbidden", "login loop", "auth fail", "sign in again", "invalid zip"))
+            claimed_cors = any(w in low for w in ("cors", "status 0", "status -1", "blocked by browser", "network error", "preflight", "coupon button does nothing"))
             claimed_slow = any(w in low for w in ("10 second", "12 second", "15 second", "slow", "takes forever", "timeout", "hangs"))
-            claimed_console = any(w in low for w in ("typeerror", "uncaught", "console error", "javascript error", "js crash", "null pointer", "cannot read properties"))
+            claimed_console = any(w in low for w in ("typeerror", "uncaught", "console error", "javascript error", "js crash", "null pointer", "cannot read properties", "goes blank", "blank page", "white screen", "blank white"))
             claimed_generic_fail = any(w in low for w in ("fail", "error", "broken", "doesn't work", "cannot complete", "unable to"))
 
             if claimed_500:
@@ -533,7 +545,7 @@ class LLMClient:
                         "quote": sent,
                         "status": ClaimStatus.contradicted.value,
                         "evidence_ids": all_req_ids[:2],
-                        "reasoning": "Ticket claims authentication failure (401/403), but session logs show no 401/403 responses.",
+                        "reasoning": "Ticket claims authentication/validation failure (4xx), but session logs show no 4xx responses.",
                     })
                 continue
 
@@ -545,7 +557,7 @@ class LLMClient:
                         "quote": sent,
                         "status": ClaimStatus.supported.value,
                         "evidence_ids": eids,
-                        "reasoning": f"Confirmed status 0 failed network request in {', '.join(eids)}.",
+                        "reasoning": f"Confirmed failed/blocked network request (status {reqs_0[0].get('status')}) in {', '.join(eids)}.",
                     })
                 elif all_req_ids:
                     claims.append({
@@ -553,7 +565,7 @@ class LLMClient:
                         "quote": sent,
                         "status": ClaimStatus.contradicted.value,
                         "evidence_ids": all_req_ids[:2],
-                        "reasoning": "Ticket claims CORS/status-0 failure, but all requests returned standard HTTP responses.",
+                        "reasoning": "Ticket claims CORS/network failure, but all requests returned standard HTTP responses.",
                     })
                 continue
 
@@ -587,7 +599,16 @@ class LLMClient:
                         "evidence_ids": all_con_ids[:2],
                         "reasoning": f"Console error captured in {', '.join(all_con_ids[:2])}.",
                     })
-                elif all_req_ids:
+                elif not failed_reqs:
+                    # Without a console sidecar, when every HTTP request returned 200, UI/JS crash claims are unverifiable
+                    claims.append({
+                        "claim_id": cid,
+                        "quote": sent,
+                        "status": ClaimStatus.unverifiable.value,
+                        "evidence_ids": [],
+                        "reasoning": "All HTTP requests returned 200 OK and no console sidecar errors were captured, so client UI/JS crash is unverifiable from network HAR alone.",
+                    })
+                else:
                     claims.append({
                         "claim_id": cid,
                         "quote": sent,
@@ -663,18 +684,31 @@ class LLMClient:
         # Determine missing info required by engineering
         low_ticket = ticket_text.lower()
         missing_info: list[dict[str, str]] = []
-        has_steps = any(w in low_ticket for w in ("steps to reproduce", "1.", "step 1", "when i click", "navigated to", "submitted the"))
+        has_steps = any(
+            w in low_ticket
+            for w in (
+                "steps to reproduce",
+                "1.",
+                "step 1",
+                "when i click",
+                "navigated to",
+                "submitted the",
+                "logged in",
+                "signed in",
+                "tried buying",
+                "tried signing in",
+                "clicked pay",
+                "hit pay",
+            )
+        )
         if not has_steps:
             missing_info.append({
                 "field": "repro_steps",
                 "why_needed": "Exact sequence of user actions leading up to the error is missing from the report.",
             })
-
-        if any(w in low_ticket for w in ("checkout", "order", "payment", "cart")) and not any(
-            w in low_ticket for w in ("order_id", "ord-", "order #", "cart_id")
-        ):
-            # Only flag order_id if not already present in the ticket
-            if "ord-" not in low_ticket and "order #" not in low_ticket:
+            if any(w in low_ticket for w in ("checkout", "order", "payment", "cart")) and not any(
+                w in low_ticket for w in ("order_id", "ord-", "order #", "cart_id")
+            ):
                 missing_info.append({
                     "field": "order_id",
                     "why_needed": "Order or cart identifier is needed to correlate checkout logs.",

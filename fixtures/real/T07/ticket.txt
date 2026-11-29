@@ -1,0 +1,2 @@
+signed in, added the Ember Mug, got shipping for 89101, and hit Pay Now twice.
+The first payment click failed with a 500 error on checkout, and when I clicked pay a second time it finally went through.

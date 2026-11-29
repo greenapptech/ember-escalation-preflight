@@ -1,0 +1,25 @@
+{
+  "expected_verdict": "contradicted_by_evidence",
+  "acceptable_verdicts": ["contradicted_by_evidence"],
+  "expected_claim_statuses": ["supported", "contradicted"],
+  "expected_claims": [
+    {"quote_contains": "500 error the second i hit pay", "status": "contradicted"}
+  ],
+  "expected_missing_info_any": [],
+  "expected_missing_fields": [],
+  "planted_secrets": ["viewer@example.com"],
+  "recording": {
+    "scenario": "role_403",
+    "steps": [
+      ["open"],
+      ["login", "viewer@example.com"],
+      ["add", "SKU-TEE"],
+      ["shipping", "89101"],
+      ["checkout"],
+      ["pay"]
+    ],
+    "expect": [
+      {"method": "POST", "path": "/api/checkout", "status": 403, "min_count": 1}
+    ]
+  }
+}

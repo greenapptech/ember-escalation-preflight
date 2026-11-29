@@ -6,7 +6,7 @@
   ],
   "expected_missing_fields": [],
   "planted_secrets": [
-    "bob@example.org",
+    "bob@example.com",
     "SuperSecretPassword99!"
   ]
 }

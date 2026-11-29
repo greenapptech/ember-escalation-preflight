@@ -1,0 +1,2 @@
+signed in, added an Ember Mug, applied coupon SAVE20, got shipping for 89101, and clicked pay.
+Checkout completely failed with a 500 error and never placed my order.

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ember Supply Co. — Storefront</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+        margin: 0;
+        padding: 2rem;
+      }
+      #status-msg {
+        max-width: 760px;
+        margin: 0 auto 1rem auto;
+        padding: 0.75rem 1rem;
+        border-radius: 6px;
+        background: #fee2e2;
+        color: #991b1b;
+        font-weight: 600;
+        display: none;
+      }
+      #status-msg:not(:empty) {
+        display: block;
+      }
+      #app {
+        max-width: 760px;
+        margin: 0 auto;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 1.75rem;
+      }
+      h1 {
+        font-size: 1.35rem;
+        margin-top: 0;
+      }
+      .card-section {
+        margin-top: 1.5rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid #e2e8f0;
+      }
+      label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-bottom: 0.35rem;
+      }
+      input {
+        padding: 0.5rem 0.65rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        margin-right: 0.5rem;
+      }
+      button {
+        padding: 0.5rem 0.95rem;
+        border: none;
+        border-radius: 6px;
+        background: #0f172a;
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 0.875rem;
+        cursor: pointer;
+      }
+      .products-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+        margin-top: 0.75rem;
+      }
+      .msg {
+        margin-top: 0.5rem;
+        font-size: 0.875rem;
+        color: #334155;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="status-msg"></div>
+
+    <div id="app">
+      <h1>Ember Supply Co.</h1>
+
+      <div id="login-view">
+        <h2>Sign In</h2>
+        <div style="margin-bottom: 0.75rem;">
+          <label for="email">Email</label>
+          <input id="email" type="email" placeholder="buyer@example.com" />
+        </div>
+        <div style="margin-bottom: 0.75rem;">
+          <label for="password">Password</label>
+          <input id="password" type="password" placeholder="Password" />
+        </div>
+        <button id="login-btn" type="button">Sign In</button>
+      </div>
+
+      <div id="shop-view" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h2>Catalog</h2>
+          <div>Cart items: <strong id="cart-count">0</strong></div>
+        </div>
+        <div id="products-list" class="products-grid"></div>
+
+        <div class="card-section">
+          <h3>Promo Code</h3>
+          <input id="coupon-input" type="text" placeholder="SAVE20" />
+          <button id="apply-coupon-btn" type="button">Apply Coupon</button>
+          <div id="coupon-msg" class="msg"></div>
+        </div>
+
+        <div class="card-section">
+          <h3>Shipping Estimate</h3>
+          <input id="zip-input" type="text" placeholder="89101" />
+          <button id="get-shipping-btn" type="button">Get Shipping Quote</button>
+          <div id="shipping-msg" class="msg"></div>
+        </div>
+
+        <div class="card-section">
+          <button id="checkout-btn" type="button">Proceed to Checkout</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="payment-view" style="display: none; max-width: 760px; margin: 1rem auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.5rem;">
+      <h3>Payment Methods</h3>
+      <div id="payment-methods" style="margin-bottom: 1rem;"></div>
+      <button id="pay-btn" type="button">Submit Order</button>
+      <div id="order-confirmation" class="msg" style="font-weight: 600; color: #166534;"></div>
+    </div>
+
+    <script>
+      let authToken = "";
+
+      async function loadProducts() {
+        const res = await fetch("/api/products");
+        const products = await res.json();
+        const container = document.getElementById("products-list");
+        container.innerHTML = "";
+        products.forEach((p) => {
+          const btn = document.createElement("button");
+          btn.className = "add-to-cart";
+          btn.setAttribute("data-sku", p.sku);
+          btn.textContent = "Add " + p.name;
+          btn.addEventListener("click", async () => {
+            const cRes = await fetch("/api/cart", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ sku: p.sku, qty: 1 }),
+            });
+            const cData = await cRes.json();
+            document.getElementById("cart-count").textContent = String(cData.cart_count || 0);
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      document.getElementById("login-btn").addEventListener("click", async () => {
+        document.getElementById("status-msg").textContent = "";
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        authToken = data.token || "";
+
+        const meRes = await fetch("/api/me", {
+          headers: { Authorization: "Bearer " + authToken },
+        });
+        if (meRes.status === 200) {
+          document.getElementById("login-view").style.display = "none";
+          document.getElementById("shop-view").style.display = "block";
+          await loadProducts();
+        } else if (meRes.status === 401) {
+          document.getElementById("status-msg").textContent = "Please sign in again";
+        }
+      });
+
+      document.getElementById("apply-coupon-btn").addEventListener("click", async () => {
+        const code = document.getElementById("coupon-input").value;
+        try {
+          const res = await fetch("http://127.0.0.1:8001/api/coupons", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code }),
+          });
+          if (res.ok) {
+            document.getElementById("coupon-msg").textContent = "20% off applied";
+          }
+        } catch (_err) {
+          // Silent catch reproducing the "button does nothing" UI bug on CORS block
+        }
+      });
+
+      document.getElementById("get-shipping-btn").addEventListener("click", async () => {
+        const zip = document.getElementById("zip-input").value;
+        const msgEl = document.getElementById("shipping-msg");
+        msgEl.textContent = "Calculating...";
+        const res = await fetch("/api/shipping-quote?zip=" + encodeURIComponent(zip));
+        if (res.ok) {
+          const data = await res.json();
+          const opt = (data.options && data.options[0]) || { name: "Ground", price: 6.95, days: 5 };
+          msgEl.textContent = opt.name + ": $" + opt.price + " (" + opt.days + " days)";
+        }
+      });
+
+      document.getElementById("checkout-btn").addEventListener("click", async () => {
+        const res = await fetch("/api/payment-config");
+        const data = await res.json();
+        document.getElementById("app").style.display = "none";
+        document.getElementById("payment-view").style.display = "block";
+        const rendered = data.methods.map((m) => "<span>" + m + "</span>").join(" | ");
+        document.getElementById("payment-methods").innerHTML = rendered;
+      });
+
+      document.getElementById("pay-btn").addEventListener("click", async () => {
+        const zip = document.getElementById("zip-input").value;
+        const coupon = document.getElementById("coupon-input").value || null;
+        const res = await fetch("/api/checkout", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + authToken,
+          },
+          body: JSON.stringify({ zip, coupon }),
+        });
+        if (res.status === 200) {
+          const data = await res.json();
+          document.getElementById("order-confirmation").textContent =
+            "Order " + data.order_id + " confirmed";
+        } else {
+          document.getElementById("status-msg").textContent =
+            "Something went wrong. Please try again later.";
+          console.error("checkout failed", res.status);
+        }
+      });
+    </script>
+  </body>
+</html>

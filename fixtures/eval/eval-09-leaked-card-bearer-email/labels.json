@@ -8,9 +8,9 @@
     "order_id"
   ],
   "planted_secrets": [
-    "alice.devops@acme-corp.com",
+    "alice.devops@example.com",
     "(415) 555-0192",
-    "4532015112830366",
+    "4242424242424242",
     "secret_live_tok_998877665544",
     "AKIAIOSFODNN7EXAMPLE",
     "sk_live_51H889900aabbcc"

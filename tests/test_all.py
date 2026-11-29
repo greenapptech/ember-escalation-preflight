@@ -36,12 +36,12 @@ from app.validator import validate_preflight_result
 
 class TestRedactor(unittest.TestCase):
     def test_luhn_validation_true_and_false(self) -> None:
-        # Valid Visa & Mastercard test numbers
-        self.assertTrue(is_luhn_valid("4532015112830366"))
-        self.assertTrue(is_luhn_valid("4532 0151 1283 0366"))
+        # Valid Luhn test numbers
+        self.assertTrue(is_luhn_valid("4242424242424242"))
+        self.assertTrue(is_luhn_valid("4242 4242 4242 4242"))
         self.assertTrue(is_luhn_valid("5425-2334-3010-9903"))
         # Invalid Luhn checksum (last digit altered)
-        self.assertFalse(is_luhn_valid("4532015112830367"))
+        self.assertFalse(is_luhn_valid("4242424242424243"))
         # Too short / non-card timestamps
         self.assertFalse(is_luhn_valid("1732549200"))
         self.assertFalse(is_luhn_valid("0000000000000000"))
@@ -50,8 +50,8 @@ class TestRedactor(unittest.TestCase):
         red = TicketRedactor()
         jwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"
         raw_text = (
-            f"User jane.doe@company.org called from (415) 555-2671. "
-            f"Card 4532 0151 1283 0366 failed with non-luhn order 4532015112830367. "
+            f"User jane.doe@example.com called from (415) 555-2671. "
+            f"Card 4242 4242 4242 4242 failed with non-luhn order 4242424242424243. "
             f"AWS key AKIAIOSFODNN7EXAMPLE and api_key=sk_live_9988776655. "
             f"Bearer tok_abc1234567890xyz and repeat Bearer tok_abc1234567890xyz. "
             f"JWT: {jwt}"
@@ -59,16 +59,16 @@ class TestRedactor(unittest.TestCase):
         out = red.redact_text(raw_text)
 
         # Ensure every secret is removed
-        self.assertNotIn("jane.doe@company.org", out)
+        self.assertNotIn("jane.doe@example.com", out)
         self.assertNotIn("(415) 555-2671", out)
-        self.assertNotIn("4532 0151 1283 0366", out)
+        self.assertNotIn("4242 4242 4242 4242", out)
         self.assertNotIn("AKIAIOSFODNN7EXAMPLE", out)
         self.assertNotIn("sk_live_9988776655", out)
         self.assertNotIn("tok_abc1234567890xyz", out)
         self.assertNotIn(jwt, out)
 
         # Non-Luhn 16-digit order number must remain untouched
-        self.assertIn("4532015112830367", out)
+        self.assertIn("4242424242424243", out)
 
         # Placeholder consistency: repeated Bearer token gets #1 both times
         self.assertEqual(out.count("[REDACTED:BEARER_TOKEN#1]"), 2)
@@ -113,6 +113,7 @@ class TestHarParserAndTools(unittest.TestCase):
                         "response": {
                             "status": -1,
                             "statusText": "",
+                            "_failureText": "net::ERR_FAILED",
                             "headers": [{"name": "Set-Cookie", "value": "sess=xyz987"}],
                             "content": {
                                 "mimeType": "application/json",
@@ -132,7 +133,14 @@ class TestHarParserAndTools(unittest.TestCase):
             }
         }
 
-        sidecar = [{"timestamp": "2026-11-25T10:00:02Z", "level": "error", "message": "Sidecar console error"}]
+        sidecar = [
+            {
+                "timestamp": "2026-11-25T10:00:02Z",
+                "level": "error",
+                "text": "Uncaught TypeError: Cannot read properties of null (reading 'map')",
+                "url": "http://localhost:8001/",
+            }
+        ]
         parsed = parse_har(har_data, red, sidecar_console=sidecar)
         self.assertEqual(len(parsed.warnings), 2)
         self.assertEqual(len(parsed.entries), 1)
@@ -140,7 +148,8 @@ class TestHarParserAndTools(unittest.TestCase):
 
         ev = parsed.entries[0]
         self.assertEqual(ev.evidence_id, "R0000")
-        self.assertEqual(ev.status, 0)
+        self.assertEqual(ev.status, -1)
+        self.assertEqual(ev.failure_text, "net::ERR_FAILED")
         self.assertNotIn("url_secret_123", ev.url)
         self.assertNotIn("my_password_123", ev.request_body_excerpt)
         self.assertNotIn("super_secret_body_tok_999", ev.response_body_excerpt)
@@ -149,6 +158,7 @@ class TestHarParserAndTools(unittest.TestCase):
         con = parsed.console_entries[0]
         self.assertEqual(con.evidence_id, "C0000")
         self.assertNotIn("admin@example.com", con.console_message)
+        self.assertIn("TypeError", parsed.console_entries[1].console_message)
 
         # Ensure no secret leaks into any tool output
         store = EvidenceStore("Ticket from admin@example.com", parsed, red.redaction_counts)
@@ -287,6 +297,66 @@ class TestValidator(unittest.TestCase):
         self.assertIn("must not contain internal evidence IDs", joined)
         self.assertIn("must not contain raw URLs", joined)
 
+    def test_curly_quotes_and_status_code_relevance_check(self) -> None:
+        red = TicketRedactor()
+        har = {
+            "log": {
+                "entries": [
+                    {
+                        "startedDateTime": "2026-11-25T10:00:00Z",
+                        "time": 40,
+                        "request": {"method": "POST", "url": "https://api.example.com/checkout"},
+                        "response": {"status": 403, "statusText": "Forbidden", "content": {"mimeType": "text/plain", "text": "forbidden"}},
+                    }
+                ]
+            }
+        }
+        parsed = parse_har(har, red)
+        store = EvidenceStore(
+            redacted_ticket_text="It didn't work — \"500 error\" the second I hit pay.",
+            parse_result=parsed,
+        )
+
+        # 1. Curly quotes in claim.quote match straight quotes in ticket, but marking 500 claim 'supported'
+        #    while citing a 403 request fails the status-code relevance check.
+        bad_status_res = PreflightResult(
+            verdict=Verdict.ready,
+            claims=[
+                Claim(
+                    claim_id="K1",
+                    quote="It didn\u2019t work \u2014 \u201c500 error\u201d the second I hit pay.",
+                    status=ClaimStatus.supported,
+                    evidence_ids=["R0000"],
+                    reasoning="Wrongly marked supported on 403.",
+                )
+            ],
+            missing_info=[],
+            engineer_summary="Summary",
+            customer_reply="Clean reply.",
+        )
+        rep1 = validate_preflight_result(bad_status_res, store, retrieved_evidence_ids={"R0000"})
+        self.assertFalse(rep1.passed)
+        self.assertTrue(any("claims HTTP status [500]" in e for e in rep1.errors), rep1.errors)
+
+        # 2. Marking it 'contradicted' with curly quotes passes
+        good_res = PreflightResult(
+            verdict=Verdict.contradicted,
+            claims=[
+                Claim(
+                    claim_id="K1",
+                    quote="It didn\u2019t work \u2014 \u201c500 error\u201d the second I hit pay.",
+                    status=ClaimStatus.contradicted,
+                    evidence_ids=["R0000"],
+                    reasoning="Log shows 403 Forbidden in R0000, not 500.",
+                )
+            ],
+            missing_info=[],
+            engineer_summary="R0000 returned 403.",
+            customer_reply="Please send a fresh log when the error occurs.",
+        )
+        rep2 = validate_preflight_result(good_res, store, retrieved_evidence_ids={"R0000"})
+        self.assertTrue(rep2.passed, rep2.errors)
+
 
 class TestLedger(unittest.TestCase):
     def test_persistence_across_restarts_hard_stop_and_long_context(self) -> None:
@@ -323,9 +393,27 @@ class TestLedger(unittest.TestCase):
                 messages=[],
             )
 
+            # Record a mock call and verify it is kept separate from live calls
+            ledger1.record_call(
+                ticket_id="t-mock",
+                call_index=1,
+                kind="tool_round",
+                prompt_tokens=50_000,
+                cached_tokens=0,
+                completion_tokens=10_000,
+                cost_usd=0.0,
+                latency_ms=1.0,
+                model="muse-ember-1.0",
+                messages=[],
+                is_mock=True,
+            )
+
             # Instantiate a second SpendLedger pointing to the same SQLite file to verify persistence across restarts
             ledger2 = SpendLedger(cfg)
             self.assertAlmostEqual(ledger2.cumulative_spend_usd(), 8.95, places=5)
+            summary = ledger2.get_summary()
+            self.assertEqual(summary["total_calls"], 1)
+            self.assertEqual(summary["mock_calls"], 1)
 
             # Calling assert_can_spend(0.06) must raise BudgetExhausted since 8.95 + 0.06 >= 9.00
             with self.assertRaises(BudgetExhausted):
@@ -369,7 +457,7 @@ class TestAgentLoop(unittest.TestCase):
             self.assertEqual(outcome.result.verdict, Verdict.ready)
             self.assertGreaterEqual(outcome.tool_calls_made, 4)
 
-            # 2. Repair path test: inject a client that returns an invalid citation on 'final' and fixes it on 'repair'
+            # 2. Repair path test: inject a client that returns a truncated/invalid citation on 'final' and fixes it on 'repair'
             class ScriptedRepairClient(LLMClient):
                 def __init__(self, s: Settings) -> None:
                     super().__init__(s)
@@ -388,7 +476,7 @@ class TestAgentLoop(unittest.TestCase):
                     if self.call_count == 2:
                         return LLMResponse(content="Done investigating", tool_calls=[])
                     if self.call_count == 3:
-                        # First final verdict deliberately cites fabricated R9999
+                        # First final verdict deliberately cites fabricated R9999 and marks finish_reason='length'
                         bad = {
                             "verdict": "ready_to_escalate",
                             "claims": [
@@ -404,7 +492,7 @@ class TestAgentLoop(unittest.TestCase):
                             "engineer_summary": "Fails in R9999.",
                             "customer_reply": "Escalated.",
                         }
-                        return LLMResponse(content=json.dumps(bad), tool_calls=[])
+                        return LLMResponse(content=json.dumps(bad), tool_calls=[], finish_reason="length")
                     # Call 4 (repair): fixes R9999 -> R0000
                     fixed = {
                         "verdict": "ready_to_escalate",
@@ -421,7 +509,7 @@ class TestAgentLoop(unittest.TestCase):
                         "engineer_summary": "Fails in R0000.",
                         "customer_reply": "Escalated.",
                     }
-                    return LLMResponse(content=json.dumps(fixed), tool_calls=[])
+                    return LLMResponse(content=json.dumps(fixed), tool_calls=[], finish_reason="stop")
 
             repair_agent = PreflightAgent(settings=cfg, client=ScriptedRepairClient(cfg))
             rep_outcome = asyncio.run(

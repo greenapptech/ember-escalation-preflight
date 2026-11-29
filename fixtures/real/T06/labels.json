@@ -1,0 +1,22 @@
+{
+  "expected_verdict": "ready_to_escalate",
+  "acceptable_verdicts": ["ready_to_escalate", "needs_info"],
+  "expected_claim_statuses": ["supported", "supported"],
+  "expected_claims": [
+    {"quote_contains": "401 unauthorized", "status": "supported"}
+  ],
+  "expected_missing_info_any": [],
+  "expected_missing_fields": [],
+  "planted_secrets": [],
+  "recording": {
+    "scenario": "login_401_loop",
+    "steps": [
+      ["open"],
+      ["login", "locked.out@example.com"],
+      ["login", "locked.out@example.com"]
+    ],
+    "expect": [
+      {"method": "GET", "path": "/api/me", "status": 401, "min_count": 2}
+    ]
+  }
+}

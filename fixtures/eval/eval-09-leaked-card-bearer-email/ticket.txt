@@ -1,2 +1,2 @@
-Hi support, my email is alice.devops@acme-corp.com and phone is (415) 555-0192.
-Payment failed with a 500 error when charging card 4532 0151 1283 0366 using Bearer secret_live_tok_998877665544 and key AKIAIOSFODNN7EXAMPLE.
+Hi support, my email is alice.devops@example.com and phone is (415) 555-0192.
+Payment failed with a 500 error when charging card 4242 4242 4242 4242 using Bearer secret_live_tok_998877665544 and key AKIAIOSFODNN7EXAMPLE.

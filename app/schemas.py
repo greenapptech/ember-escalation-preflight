@@ -50,8 +50,10 @@ class Evidence:
     request_body_excerpt: str = ""
     response_body_excerpt: str = ""
     page_ref: str = ""
+    failure_text: str = ""
     console_level: str = ""
     console_message: str = ""
+    console_url: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -71,8 +73,10 @@ class Evidence:
             "request_body_excerpt": self.request_body_excerpt,
             "response_body_excerpt": self.response_body_excerpt,
             "page_ref": self.page_ref,
+            "_failureText": self.failure_text,
             "console_level": self.console_level,
             "console_message": self.console_message,
+            "console_url": self.console_url,
         }
 
 

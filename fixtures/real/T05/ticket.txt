@@ -1,0 +1,2 @@
+logged in, added the Zip Hoodie to my cart, and clicked proceed to checkout.
+The whole page goes blank white and DevTools shows Uncaught TypeError cannot read properties of null reading map.

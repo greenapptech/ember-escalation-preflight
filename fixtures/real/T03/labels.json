@@ -1,0 +1,24 @@
+{
+  "expected_verdict": "ready_to_escalate",
+  "acceptable_verdicts": ["ready_to_escalate", "needs_info"],
+  "expected_claim_statuses": ["supported", "supported", "unsupported"],
+  "expected_claims": [
+    {"quote_contains": "blocked by CORS", "status": "supported"},
+    {"quote_contains": "broken for everyone", "status": "unsupported"}
+  ],
+  "expected_missing_info_any": [],
+  "expected_missing_fields": [],
+  "planted_secrets": [],
+  "recording": {
+    "scenario": "cors_coupon",
+    "steps": [
+      ["open"],
+      ["login", "coupon.user@example.com"],
+      ["add", "SKU-MUG"],
+      ["coupon", "SAVE20"]
+    ],
+    "expect": [
+      {"method": "POST", "path": "/api/coupons", "status": -1}
+    ]
+  }
+}

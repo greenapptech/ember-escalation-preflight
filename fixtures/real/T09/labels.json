@@ -1,0 +1,26 @@
+{
+  "expected_verdict": "contradicted_by_evidence",
+  "acceptable_verdicts": ["contradicted_by_evidence"],
+  "expected_claim_statuses": ["supported", "contradicted"],
+  "expected_claims": [
+    {"quote_contains": "failed with a 500 error", "status": "contradicted"}
+  ],
+  "expected_missing_info_any": [],
+  "expected_missing_fields": [],
+  "planted_secrets": [],
+  "recording": {
+    "scenario": "happy_path",
+    "steps": [
+      ["open"],
+      ["login", "happy.buyer@example.com"],
+      ["add", "SKU-MUG"],
+      ["coupon", "SAVE20"],
+      ["shipping", "89101"],
+      ["checkout"],
+      ["pay"]
+    ],
+    "expect": [
+      {"method": "POST", "path": "/api/checkout", "status": 200, "min_count": 1}
+    ]
+  }
+}

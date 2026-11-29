@@ -1,3 +1,3 @@
 Steps to reproduce: 1. Navigated to /checkout for order ORD-77120 and clicked Submit.
 The checkout service crashes with a 500 Internal Server Error.
-Contact me at Marcus.Vance@finops.io or token Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyIjoibWFyY3VzIn0.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk.
+Contact me at marcus.vance@example.com or token Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyIjoibWFyY3VzIn0.dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk.

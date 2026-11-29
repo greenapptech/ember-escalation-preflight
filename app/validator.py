@@ -1,4 +1,4 @@
-"""Citation, quote, verdict consistency, and customer reply validator for Escalation Preflight."""
+"""Citation, quote, verdict consistency, status-code relevance, and customer reply validator."""
 from __future__ import annotations
 
 import re
@@ -9,10 +9,25 @@ from app.schemas import ClaimStatus, PreflightResult, Verdict
 
 URL_IN_REPLY_RE = re.compile(r"(?i)\b(?:https?://|www\.)\S+")
 EVIDENCE_ID_IN_REPLY_RE = re.compile(r"\b[RC]\d{4}\b")
+CLAIMED_HTTP_STATUS_RE = re.compile(r"\b(400|401|403|404|409|422|429|500|502|503|504)\b")
+
+QUOTE_TRANSLATION = str.maketrans({
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u201a": "'",
+    "\u201b": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u201e": '"',
+    "\u201f": '"',
+    "\u2013": "-",
+    "\u2014": "-",
+    "\u00a0": " ",
+})
 
 
 def _normalize_ws(text: str) -> str:
-    return " ".join(text.split())
+    return " ".join(text.translate(QUOTE_TRANSLATION).split())
 
 
 @dataclass
@@ -26,7 +41,7 @@ def validate_preflight_result(
     store: EvidenceStore,
     retrieved_evidence_ids: set[str],
 ) -> ValidationReport:
-    """Deterministically verify every evidence ID, verbatim quote, verdict rule, and reply cleanliness."""
+    """Deterministically verify every evidence ID, verbatim quote, status relevance, verdict rule, and reply cleanliness."""
     errors: list[str] = []
     norm_ticket = _normalize_ws(store.redacted_ticket_text)
 
@@ -35,7 +50,7 @@ def validate_preflight_result(
 
     has_contradicted = False
     for claim in result.claims:
-        # 1. Exact substring quote check (whitespace-normalized)
+        # 1. Exact substring quote check (curly-quote and whitespace-normalized)
         norm_quote = _normalize_ws(claim.quote)
         if not norm_quote:
             errors.append(f"Claim {claim.claim_id} has an empty quote.")
@@ -45,13 +60,18 @@ def validate_preflight_result(
             )
 
         # 2. Evidence ID existence & retrieval check
+        cited_requests = []
         for eid in claim.evidence_ids:
             if not store.exists(eid):
                 errors.append(f"Claim {claim.claim_id} cites non-existent evidence_id '{eid}'.")
-            elif eid not in retrieved_evidence_ids:
-                errors.append(
-                    f"Claim {claim.claim_id} cites evidence_id '{eid}' which was never retrieved in any tool result during this run."
-                )
+            else:
+                ev = store.get(eid)
+                if ev is not None and ev.kind == "request":
+                    cited_requests.append(ev)
+                if eid not in retrieved_evidence_ids:
+                    errors.append(
+                        f"Claim {claim.claim_id} cites evidence_id '{eid}' which was never retrieved in any tool result during this run."
+                    )
 
         # 3. Supported and contradicted claims must cite at least one evidence ID
         if claim.status in (ClaimStatus.supported, ClaimStatus.contradicted):
@@ -60,10 +80,23 @@ def validate_preflight_result(
                     f"Claim {claim.claim_id} has status '{claim.status.value}' but cites no evidence_ids."
                 )
 
+        # 4. Status-code relevance check: if a claim is marked 'supported' and explicitly claims an HTTP error code,
+        # at least one cited request evidence entry must match that HTTP status code.
+        if claim.status == ClaimStatus.supported and cited_requests:
+            quote_without_placeholders = re.sub(r"\[REDACTED:[^\]]+\]", "", claim.quote)
+            claimed_codes = {int(code) for code in CLAIMED_HTTP_STATUS_RE.findall(quote_without_placeholders)}
+            if claimed_codes:
+                actual_codes = {r.status for r in cited_requests}
+                if not (claimed_codes & actual_codes):
+                    errors.append(
+                        f"Claim {claim.claim_id} is marked 'supported' and claims HTTP status {sorted(claimed_codes)}, "
+                        f"but cited request evidence shows HTTP status {sorted(actual_codes)} (mark as 'contradicted' if the log shows a different status)."
+                    )
+
         if claim.status == ClaimStatus.contradicted:
             has_contradicted = True
 
-    # 4. Verdict consistency rules
+    # 5. Verdict consistency rules
     if has_contradicted and result.verdict != Verdict.contradicted:
         errors.append(
             f"At least one claim is 'contradicted', so verdict MUST be '{Verdict.contradicted.value}', got '{result.verdict.value}'."
@@ -77,7 +110,7 @@ def validate_preflight_result(
             f"No claims are contradicted and missing_info is empty, so verdict MUST be '{Verdict.ready.value}', got '{result.verdict.value}'."
         )
 
-    # 5. Customer reply hygiene
+    # 6. Customer reply hygiene
     reply = result.customer_reply or ""
     if "[REDACTED" in reply:
         errors.append("customer_reply must not contain '[REDACTED' placeholders.")

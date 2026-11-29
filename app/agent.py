@@ -141,6 +141,7 @@ class PreflightAgent:
                     latency_ms=0.2,
                     model=self.settings.model_id,
                     cached_hit=True,
+                    finish_reason=cached_data.get("finish_reason", "stop"),
                 )
                 from app.llm_client import ToolCallSpec
                 for tc in cached_data.get("tool_calls", []):
@@ -355,11 +356,22 @@ class PreflightAgent:
             total_cached += final_resp.cached_tokens
             total_completion += final_resp.completion_tokens
 
+            was_truncated = final_resp.finish_reason in ("length", "max_tokens")
             result, val_report = self._parse_and_validate(final_resp.content, store, retrieved_ids)
+            if was_truncated and not val_report.passed:
+                val_report.errors.insert(
+                    0,
+                    f"Response was truncated (finish_reason={final_resp.finish_reason}). Keep reasoning concise so the full JSON fits.",
+                )
             validation_status = "passed" if val_report.passed else "failed"
 
-            # 4. Single Repair Attempt if validation fails
+            # 4. Single Repair Attempt if validation fails or response was truncated
             if not val_report.passed:
+                repair_max_tokens = (
+                    max(self.settings.final_call_max_tokens * 2, 2400)
+                    if was_truncated
+                    else self.settings.final_call_max_tokens
+                )
                 repair_prompt = (
                     "Your structured PreflightResult failed deterministic citation/quote validation with the following errors:\n"
                     + "\n".join(f"- {e}" for e in val_report.errors)
@@ -379,7 +391,7 @@ class PreflightAgent:
                     tools=TOOL_SCHEMAS,
                     tool_choice="none",
                     response_format=PreflightResult.response_format_payload(),
-                    max_tokens=self.settings.final_call_max_tokens,
+                    max_tokens=repair_max_tokens,
                     use_cache=cache_enabled,
                 )
                 ticket_cost += r_cost
@@ -423,6 +435,24 @@ class PreflightAgent:
                 redaction_counts=redactor.redaction_counts,
                 validation_status="budget_exceeded",
                 validation_errors=[str(exc)],
+                cost_usd=ticket_cost,
+                latency_ms=(time.perf_counter() - t_start) * 1000.0,
+                tool_calls_made=tool_calls_made,
+                tool_rounds_used=tool_rounds_used,
+                prompt_tokens=total_prompt,
+                cached_tokens=total_cached,
+                completion_tokens=total_completion,
+                retrieved_evidence_ids=sorted(retrieved_ids),
+                parse_warnings=store.warnings,
+            )
+        except Exception as exc:
+            return PreflightRunOutcome(
+                ticket_id=ticket_id,
+                redacted_ticket_text=redacted_ticket,
+                result=None,
+                redaction_counts=redactor.redaction_counts,
+                validation_status="failed",
+                validation_errors=[f"Agent execution error: {exc}"],
                 cost_usd=ticket_cost,
                 latency_ms=(time.perf_counter() - t_start) * 1000.0,
                 tool_calls_made=tool_calls_made,
