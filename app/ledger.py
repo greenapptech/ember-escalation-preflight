@@ -7,6 +7,7 @@ and writes live JSONL traces to traces/trace-YYYYMMDD.jsonl.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import json
 import sqlite3
@@ -29,10 +30,18 @@ class SpendLedger:
         self._lock = threading.Lock()
         self._initialized = False
 
-    def _connect(self) -> sqlite3.Connection:
+    @contextlib.contextmanager
+    def _connect(self):
         conn = sqlite3.connect(str(self.db_path), timeout=30.0)
         conn.row_factory = sqlite3.Row
-        return conn
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
     def _ensure_db(self) -> None:
         if self._initialized and self.db_path.exists():
