@@ -60,8 +60,8 @@ if HAS_PYDANTIC_SETTINGS:
 
         # Agent limits
         max_tool_rounds: int = 6
-        tool_round_max_tokens: int = 800
-        final_call_max_tokens: int = 1500
+        tool_round_max_tokens: int = 2000
+        final_call_max_tokens: int = 2400
 
         # Storage paths
         db_path: str = os.environ.get("PREFLIGHT_DB_PATH", "traces/preflight_ledger.sqlite3")
@@ -91,8 +91,8 @@ else:
 
         # Agent limits
         max_tool_rounds: int = 6
-        tool_round_max_tokens: int = 800
-        final_call_max_tokens: int = 1500
+        tool_round_max_tokens: int = 2000
+        final_call_max_tokens: int = 2400
 
         # Storage paths
         db_path: str = "traces/preflight_ledger.sqlite3"

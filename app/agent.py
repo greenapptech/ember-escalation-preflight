@@ -19,7 +19,7 @@ from app.config import Settings, get_settings
 from app.evidence_store import EvidenceStore
 from app.har_parser import parse_har
 from app.ledger import BudgetExhausted, SpendLedger
-from app.llm_client import LLMClient, LLMResponse
+from app.llm_client import LLMClient, LLMClientError, LLMResponse
 from app.redactor import TicketRedactor
 from app.schemas import PreflightResult
 from app.tools import TOOL_SCHEMAS, execute_tool_call
@@ -62,6 +62,7 @@ class PreflightRunOutcome:
     retrieved_evidence_ids: list[str] = field(default_factory=list)
     parse_warnings: list[str] = field(default_factory=list)
     evidence_summary: list[dict[str, Any]] = field(default_factory=list)
+    finish_reasons: list[str | None] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -74,6 +75,7 @@ class PreflightRunOutcome:
             "latency_ms": round(self.latency_ms, 2),
             "tool_calls_made": self.tool_calls_made,
             "tool_rounds_used": self.tool_rounds_used,
+            "finish_reasons": self.finish_reasons,
             "usage": {
                 "prompt_tokens": self.prompt_tokens,
                 "cached_tokens": self.cached_tokens,
@@ -174,14 +176,41 @@ class PreflightAgent:
         estimated_cost = 0.0 if self.settings.mock_llm else 0.0005
         self.ledger.assert_can_spend(estimated_cost)
 
-        resp = await self.client.complete(
-            messages=messages,
-            tools=tools,
-            tool_choice=tool_choice,
-            response_format=response_format,
-            max_tokens=max_tokens,
-            temperature=0.0,
-        )
+        t_call = time.perf_counter()
+        try:
+            resp = await self.client.complete(
+                messages=messages,
+                tools=tools,
+                tool_choice=tool_choice,
+                response_format=response_format,
+                max_tokens=max_tokens,
+                temperature=0.0,
+            )
+        except LLMClientError as err:
+            err_latency_ms = (time.perf_counter() - t_call) * 1000.0
+            err_body = getattr(err, "error_body", "") or str(err)
+            self.ledger.record_call(
+                ticket_id=ticket_id,
+                call_index=call_index,
+                kind="error",
+                prompt_tokens=0,
+                cached_tokens=0,
+                completion_tokens=0,
+                cost_usd=0.0,
+                latency_ms=err_latency_ms,
+                model=self.settings.model_id,
+                messages=messages,
+                tool_calls=[],
+                response_payload={
+                    "status_code": err.status_code,
+                    "error_body": err_body,
+                },
+                cached_hit=False,
+                status_code=err.status_code,
+                error_body=err_body,
+            )
+            raise
+
         call_cost = (
             0.0
             if self.settings.mock_llm
@@ -206,6 +235,35 @@ class PreflightAgent:
             self.cache.set(cache_key, self.settings.model_id, resp.to_dict())
 
         return resp, call_cost
+
+    @staticmethod
+    async def _execute_tool_calls_round(
+        resp: LLMResponse,
+        store: EvidenceStore,
+        messages: list[dict[str, Any]],
+        retrieved_ids: set[str],
+    ) -> int:
+        messages.append({
+            "role": "assistant",
+            "content": resp.content or "",
+            "tool_calls": [tc.to_dict() for tc in resp.tool_calls],
+        })
+
+        async def _run_one_tool(tc_id: str, name: str, args_str: str) -> tuple[str, str, set[str]]:
+            out_json, ids = await asyncio.to_thread(execute_tool_call, store, name, args_str)
+            return tc_id, out_json, ids
+
+        results = await asyncio.gather(
+            *[_run_one_tool(tc.id, tc.name, tc.arguments) for tc in resp.tool_calls]
+        )
+        for tc_id, out_json, ids in results:
+            retrieved_ids.update(ids)
+            messages.append({
+                "role": "tool",
+                "tool_call_id": tc_id,
+                "content": out_json,
+            })
+        return len(resp.tool_calls)
 
     async def check_ticket(
         self,
@@ -245,30 +303,35 @@ class PreflightAgent:
         tool_calls_made = 0
         tool_rounds_used = 0
         call_index = 0
+        finish_reasons: list[str | None] = []
+
+        def _budget_exceeded_outcome() -> PreflightRunOutcome:
+            return PreflightRunOutcome(
+                ticket_id=ticket_id,
+                redacted_ticket_text=redacted_ticket,
+                result=None,
+                redaction_counts=redactor.redaction_counts,
+                validation_status="budget_exceeded",
+                validation_errors=[
+                    f"Per-ticket cap of ${self.settings.per_ticket_cap_usd:.4f} exceeded (${ticket_cost:.6f})."
+                ],
+                cost_usd=ticket_cost,
+                latency_ms=(time.perf_counter() - t_start) * 1000.0,
+                tool_calls_made=tool_calls_made,
+                tool_rounds_used=tool_rounds_used,
+                prompt_tokens=total_prompt,
+                cached_tokens=total_cached,
+                completion_tokens=total_completion,
+                retrieved_evidence_ids=sorted(retrieved_ids),
+                parse_warnings=store.warnings,
+                finish_reasons=finish_reasons,
+            )
 
         try:
             # 2. Agentic Tool-Calling Loop (at most MAX_TOOL_ROUNDS = 6)
-            for _round in range(self.settings.max_tool_rounds):
+            while tool_rounds_used < self.settings.max_tool_rounds:
                 if ticket_cost >= self.settings.per_ticket_cap_usd:
-                    return PreflightRunOutcome(
-                        ticket_id=ticket_id,
-                        redacted_ticket_text=redacted_ticket,
-                        result=None,
-                        redaction_counts=redactor.redaction_counts,
-                        validation_status="budget_exceeded",
-                        validation_errors=[
-                            f"Per-ticket cap of ${self.settings.per_ticket_cap_usd:.4f} exceeded (${ticket_cost:.6f})."
-                        ],
-                        cost_usd=ticket_cost,
-                        latency_ms=(time.perf_counter() - t_start) * 1000.0,
-                        tool_calls_made=tool_calls_made,
-                        tool_rounds_used=tool_rounds_used,
-                        prompt_tokens=total_prompt,
-                        cached_tokens=total_cached,
-                        completion_tokens=total_completion,
-                        retrieved_evidence_ids=sorted(retrieved_ids),
-                        parse_warnings=store.warnings,
-                    )
+                    return _budget_exceeded_outcome()
 
                 call_index += 1
                 resp, cost = await self._call_llm_Tracked(
@@ -282,79 +345,77 @@ class PreflightAgent:
                     max_tokens=self.settings.tool_round_max_tokens,
                     use_cache=cache_enabled,
                 )
+                finish_reasons.append(resp.finish_reason)
                 ticket_cost += cost
                 total_prompt += resp.prompt_tokens
                 total_cached += resp.cached_tokens
                 total_completion += resp.completion_tokens
 
+                # If finish_reason == "length" and there are no tool_calls, the round was truncated:
+                # retry that round once with double the token limit, and don't treat it as done.
+                if not resp.tool_calls and resp.finish_reason in ("length", "max_tokens"):
+                    if ticket_cost >= self.settings.per_ticket_cap_usd:
+                        return _budget_exceeded_outcome()
+                    call_index += 1
+                    resp, retry_cost = await self._call_llm_Tracked(
+                        ticket_id=ticket_id,
+                        call_index=call_index,
+                        kind="tool_round",
+                        messages=messages,
+                        tools=TOOL_SCHEMAS,
+                        tool_choice="auto",
+                        response_format=None,
+                        max_tokens=self.settings.tool_round_max_tokens * 2,
+                        use_cache=cache_enabled,
+                    )
+                    finish_reasons.append(resp.finish_reason)
+                    ticket_cost += retry_cost
+                    total_prompt += resp.prompt_tokens
+                    total_cached += resp.cached_tokens
+                    total_completion += resp.completion_tokens
+
                 if not resp.tool_calls:
                     break
 
                 tool_rounds_used += 1
-                tool_calls_made += len(resp.tool_calls)
-
-                messages.append({
-                    "role": "assistant",
-                    "content": resp.content or "",
-                    "tool_calls": [tc.to_dict() for tc in resp.tool_calls],
-                })
-
-                # Run round's tool calls concurrently with asyncio.gather
-                async def _run_one_tool(tc_id: str, name: str, args_str: str) -> tuple[str, str, set[str]]:
-                    out_json, ids = await asyncio.to_thread(execute_tool_call, store, name, args_str)
-                    return tc_id, out_json, ids
-
-                results = await asyncio.gather(
-                    *[_run_one_tool(tc.id, tc.name, tc.arguments) for tc in resp.tool_calls]
+                tool_calls_made += await self._execute_tool_calls_round(
+                    resp, store, messages, retrieved_ids
                 )
-
-                for tc_id, out_json, ids in results:
-                    retrieved_ids.update(ids)
-                    messages.append({
-                        "role": "tool",
-                        "tool_call_id": tc_id,
-                        "content": out_json,
-                    })
 
             # Check per-ticket spend cap before final call
             if ticket_cost >= self.settings.per_ticket_cap_usd:
-                return PreflightRunOutcome(
-                    ticket_id=ticket_id,
-                    redacted_ticket_text=redacted_ticket,
-                    result=None,
-                    redaction_counts=redactor.redaction_counts,
-                    validation_status="budget_exceeded",
-                    validation_errors=[
-                        f"Per-ticket cap of ${self.settings.per_ticket_cap_usd:.4f} exceeded (${ticket_cost:.6f})."
-                    ],
-                    cost_usd=ticket_cost,
-                    latency_ms=(time.perf_counter() - t_start) * 1000.0,
-                    tool_calls_made=tool_calls_made,
-                    tool_rounds_used=tool_rounds_used,
-                    prompt_tokens=total_prompt,
-                    cached_tokens=total_cached,
-                    completion_tokens=total_completion,
-                    retrieved_evidence_ids=sorted(retrieved_ids),
-                    parse_warnings=store.warnings,
-                )
+                return _budget_exceeded_outcome()
 
-            # 3. Final structured verdict call with strict JSON schema and tool_choice="none"
-            call_index += 1
-            final_resp, cost = await self._call_llm_Tracked(
-                ticket_id=ticket_id,
-                call_index=call_index,
-                kind="final",
-                messages=messages,
-                tools=TOOL_SCHEMAS,
-                tool_choice="none",
-                response_format=PreflightResult.response_format_payload(),
-                max_tokens=self.settings.final_call_max_tokens,
-                use_cache=cache_enabled,
-            )
-            ticket_cost += cost
-            total_prompt += final_resp.prompt_tokens
-            total_cached += final_resp.cached_tokens
-            total_completion += final_resp.completion_tokens
+            # 3. Final structured verdict call with strict JSON schema and tool_choice="auto".
+            #    If the model returns tool_calls, execute them and call again within max_tool_rounds total.
+            while True:
+                if ticket_cost >= self.settings.per_ticket_cap_usd:
+                    return _budget_exceeded_outcome()
+                call_index += 1
+                final_resp, cost = await self._call_llm_Tracked(
+                    ticket_id=ticket_id,
+                    call_index=call_index,
+                    kind="final",
+                    messages=messages,
+                    tools=TOOL_SCHEMAS,
+                    tool_choice="auto",
+                    response_format=PreflightResult.response_format_payload(),
+                    max_tokens=self.settings.final_call_max_tokens,
+                    use_cache=cache_enabled,
+                )
+                finish_reasons.append(final_resp.finish_reason)
+                ticket_cost += cost
+                total_prompt += final_resp.prompt_tokens
+                total_cached += final_resp.cached_tokens
+                total_completion += final_resp.completion_tokens
+
+                if final_resp.tool_calls and tool_rounds_used < self.settings.max_tool_rounds:
+                    tool_rounds_used += 1
+                    tool_calls_made += await self._execute_tool_calls_round(
+                        final_resp, store, messages, retrieved_ids
+                    )
+                    continue
+                break
 
             was_truncated = final_resp.finish_reason in ("length", "max_tokens")
             result, val_report = self._parse_and_validate(final_resp.content, store, retrieved_ids)
@@ -382,22 +443,34 @@ class PreflightAgent:
                 messages.append({"role": "assistant", "content": final_resp.content or "{}"})
                 messages.append({"role": "user", "content": repair_prompt})
 
-                call_index += 1
-                repair_resp, r_cost = await self._call_llm_Tracked(
-                    ticket_id=ticket_id,
-                    call_index=call_index,
-                    kind="repair",
-                    messages=messages,
-                    tools=TOOL_SCHEMAS,
-                    tool_choice="none",
-                    response_format=PreflightResult.response_format_payload(),
-                    max_tokens=repair_max_tokens,
-                    use_cache=cache_enabled,
-                )
-                ticket_cost += r_cost
-                total_prompt += repair_resp.prompt_tokens
-                total_cached += repair_resp.cached_tokens
-                total_completion += repair_resp.completion_tokens
+                while True:
+                    if ticket_cost >= self.settings.per_ticket_cap_usd:
+                        return _budget_exceeded_outcome()
+                    call_index += 1
+                    repair_resp, r_cost = await self._call_llm_Tracked(
+                        ticket_id=ticket_id,
+                        call_index=call_index,
+                        kind="repair",
+                        messages=messages,
+                        tools=TOOL_SCHEMAS,
+                        tool_choice="auto",
+                        response_format=PreflightResult.response_format_payload(),
+                        max_tokens=repair_max_tokens,
+                        use_cache=cache_enabled,
+                    )
+                    finish_reasons.append(repair_resp.finish_reason)
+                    ticket_cost += r_cost
+                    total_prompt += repair_resp.prompt_tokens
+                    total_cached += repair_resp.cached_tokens
+                    total_completion += repair_resp.completion_tokens
+
+                    if repair_resp.tool_calls and tool_rounds_used < self.settings.max_tool_rounds:
+                        tool_rounds_used += 1
+                        tool_calls_made += await self._execute_tool_calls_round(
+                            repair_resp, store, messages, retrieved_ids
+                        )
+                        continue
+                    break
 
                 repaired_result, repaired_report = self._parse_and_validate(
                     repair_resp.content, store, retrieved_ids
@@ -425,6 +498,7 @@ class PreflightAgent:
                 retrieved_evidence_ids=sorted(retrieved_ids),
                 parse_warnings=store.warnings,
                 evidence_summary=evidence_summary,
+                finish_reasons=finish_reasons,
             )
 
         except BudgetExhausted as exc:
@@ -444,6 +518,7 @@ class PreflightAgent:
                 completion_tokens=total_completion,
                 retrieved_evidence_ids=sorted(retrieved_ids),
                 parse_warnings=store.warnings,
+                finish_reasons=finish_reasons,
             )
         except Exception as exc:
             return PreflightRunOutcome(
@@ -462,6 +537,7 @@ class PreflightAgent:
                 completion_tokens=total_completion,
                 retrieved_evidence_ids=sorted(retrieved_ids),
                 parse_warnings=store.warnings,
+                finish_reasons=finish_reasons,
             )
 
     @staticmethod

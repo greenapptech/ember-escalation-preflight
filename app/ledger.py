@@ -140,6 +140,8 @@ class SpendLedger:
         response_payload: Any = None,
         cached_hit: bool = False,
         is_mock: bool | None = None,
+        status_code: int | None = None,
+        error_body: str | None = None,
     ) -> float:
         now_utc = datetime.datetime.now(datetime.timezone.utc)
         ts_iso = now_utc.isoformat()
@@ -176,7 +178,7 @@ class SpendLedger:
 
             trace_filename = f"mock-trace-{date_str}.jsonl" if mock_flag else f"trace-{date_str}.jsonl"
             trace_file = self.traces_dir / trace_filename
-            trace_record = {
+            trace_record: dict[str, Any] = {
                 "ts": ts_iso,
                 "ticket_id": ticket_id,
                 "call_index": call_index,
@@ -196,6 +198,10 @@ class SpendLedger:
                 "tool_results": tool_results or [],
                 "response": response_payload,
             }
+            if status_code is not None or kind == "error":
+                trace_record["status_code"] = status_code
+            if error_body is not None or kind == "error":
+                trace_record["error_body"] = error_body or ""
             with open(trace_file, "a", encoding="utf-8") as f:
                 f.write(json.dumps(trace_record, ensure_ascii=False) + "\n")
 

@@ -69,9 +69,10 @@ class LLMResponse:
 
 
 class LLMClientError(RuntimeError):
-    def __init__(self, message: str, status_code: int | None = None) -> None:
+    def __init__(self, message: str, status_code: int | None = None, error_body: str = "") -> None:
         super().__init__(message)
         self.status_code = status_code
+        self.error_body = error_body or message
 
 
 class LLMClient:
@@ -89,22 +90,26 @@ class LLMClient:
         *,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]] | None = None,
-        tool_choice: str | dict[str, Any] | None = None,
+        tool_choice: str | dict[str, Any] | None = "auto",
         response_format: dict[str, Any] | None = None,
-        max_tokens: int = 800,
+        max_tokens: int = 2000,
         temperature: float = 0.0,
     ) -> LLMResponse:
+        if tool_choice is not None and tool_choice != "auto":
+            raise ValueError(
+                f"Meta Model API supports only tool_choice='auto', got {tool_choice!r}"
+            )
         if self.settings.mock_llm:
             return self._mock_complete(
                 messages=messages,
                 tools=tools,
-                tool_choice=tool_choice,
+                tool_choice="auto",
                 response_format=response_format,
             )
         return await self._live_complete(
             messages=messages,
             tools=tools,
-            tool_choice=tool_choice,
+            tool_choice="auto",
             response_format=response_format,
             max_tokens=max_tokens,
             temperature=temperature,
@@ -120,22 +125,26 @@ class LLMClient:
         max_tokens: int,
         temperature: float,
     ) -> LLMResponse:
+        if tool_choice is not None and tool_choice != "auto":
+            raise ValueError(
+                f"Meta Model API supports only tool_choice='auto', got {tool_choice!r}"
+            )
         if not self.settings.model_api_key:
-            raise LLMClientError("MODEL_API_KEY is required when MOCK_LLM=0", status_code=401)
+            raise LLMClientError(
+                "MODEL_API_KEY is required when MOCK_LLM=0",
+                status_code=401,
+                error_body="MODEL_API_KEY is required when MOCK_LLM=0",
+            )
 
         payload: dict[str, Any] = {
             "model": ALLOWED_MODEL_ID,
             "messages": messages,
-            "max_tokens": max_tokens,
+            "max_completion_tokens": max_tokens,
             "temperature": temperature,
         }
-        if tools and tool_choice != "none":
+        if tools:
             payload["tools"] = tools
-            if tool_choice is not None:
-                payload["tool_choice"] = tool_choice
-        elif tool_choice == "none" and tools:
-            payload["tools"] = tools
-            payload["tool_choice"] = "none"
+            payload["tool_choice"] = "auto"
 
         if response_format is not None:
             payload["response_format"] = response_format
@@ -178,9 +187,14 @@ class LLMClient:
             raise LLMClientError(
                 f"Meta Model API HTTP {http_err.code}: {err_body or http_err.reason}",
                 status_code=http_err.code,
+                error_body=err_body or str(http_err.reason),
             ) from http_err
         except Exception as exc:
-            raise LLMClientError(f"Network error calling Meta Model API: {exc}", status_code=503) from exc
+            raise LLMClientError(
+                f"Network error calling Meta Model API: {exc}",
+                status_code=503,
+                error_body=str(exc),
+            ) from exc
 
     @staticmethod
     def _parse_api_response(data: dict[str, Any], latency_ms: float) -> LLMResponse:
@@ -236,7 +250,7 @@ class LLMClient:
     ) -> LLMResponse:
         t0 = time.perf_counter()
         tool_msgs = [m for m in messages if m.get("role") == "tool"]
-        must_produce_final = (tool_choice == "none") or (response_format is not None)
+        must_produce_final = response_format is not None
 
         # Round 0: emit initial parallel investigation tool calls
         if not must_produce_final and len(tool_msgs) == 0:

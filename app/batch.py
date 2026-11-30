@@ -86,6 +86,9 @@ async def run_batch(
             )
             if outcome.validation_status == "budget_exceeded":
                 budget_stopped = True
+            if outcome.validation_errors:
+                for err_msg in outcome.validation_errors:
+                    print(f"[{outcome.ticket_id}] {outcome.validation_status}: {err_msg}")
             return outcome
 
     results = await asyncio.gather(*[_worker(d) for d in ticket_dirs])
@@ -108,6 +111,7 @@ async def run_batch(
     total_prompt = 0
     total_cached = 0
     total_completion = 0
+    per_ticket_rows: list[dict[str, Any]] = []
 
     for o in outcomes:
         v_key = o.result.verdict.value if o.result is not None else "none"
@@ -120,6 +124,15 @@ async def run_batch(
         total_prompt += o.prompt_tokens
         total_cached += o.cached_tokens
         total_completion += o.completion_tokens
+        per_ticket_rows.append({
+            "ticket_id": o.ticket_id,
+            "verdict": v_key if v_key != "none" else None,
+            "validation_status": o.validation_status,
+            "validation_errors": o.validation_errors,
+            "tool_rounds_used": o.tool_rounds_used,
+            "cost_usd": round(o.cost_usd, 6),
+            "finish_reasons": o.finish_reasons,
+        })
 
     sorted_lat = sorted(latencies)
     total_spend = round(sum(costs), 6)
@@ -153,6 +166,7 @@ async def run_batch(
         "total_cached_tokens": total_cached,
         "total_completion_tokens": total_completion,
         "cached_token_share": cached_share,
+        "tickets": per_ticket_rows,
     }
 
     if output_report_path:
@@ -180,6 +194,15 @@ def format_batch_table(report: dict[str, Any]) -> str:
         f" Cached-Token Share      : {report['cached_token_share'] * 100:.1f}%",
         "======================================================================",
     ]
+    failed_tickets = [t for t in report.get("tickets", []) if t.get("validation_errors")]
+    if failed_tickets:
+        lines.append(" TICKETS WITH VALIDATION / EXECUTION ERRORS:")
+        for t in failed_tickets:
+            errs = "; ".join(t.get("validation_errors", []))
+            lines.append(
+                f" - {t['ticket_id']} ({t['validation_status']}, finish_reasons={t.get('finish_reasons')}): {errs}"
+            )
+        lines.append("======================================================================")
     return "\n".join(lines)
 
 

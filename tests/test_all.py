@@ -525,7 +525,7 @@ class TestAgentLoop(unittest.TestCase):
             # 3. Max tool rounds cutoff test (MAX_TOOL_ROUNDS = 6)
             class InfiniteToolClient(LLMClient):
                 async def complete(self, **kwargs: Any) -> LLMResponse:
-                    if kwargs.get("tool_choice") == "none":
+                    if kwargs.get("response_format") is not None:
                         valid = {
                             "verdict": "ready_to_escalate",
                             "claims": [
@@ -557,6 +557,72 @@ class TestAgentLoop(unittest.TestCase):
             )
             self.assertEqual(cutoff_outcome.tool_rounds_used, 6)
             self.assertEqual(cutoff_outcome.validation_status, "passed")
+
+            # 4. tool_choice="none" raises ValueError before any HTTP request
+            raw_client = LLMClient(cfg)
+            with self.assertRaises(ValueError):
+                asyncio.run(
+                    raw_client.complete(
+                        messages=[{"role": "user", "content": "hi"}],
+                        tool_choice="none",
+                    )
+                )
+
+            # 5. Truncated tool round (finish_reason="length", no tool_calls) is retried once with 2x max_tokens
+            class TruncatedToolRoundClient(LLMClient):
+                def __init__(self, s: Settings) -> None:
+                    super().__init__(s)
+                    self.calls: list[dict[str, Any]] = []
+
+                async def complete(self, **kwargs: Any) -> LLMResponse:
+                    self.calls.append(kwargs)
+                    idx = len(self.calls)
+                    if idx == 1:
+                        # Round 1 initial attempt: truncated with no tool_calls
+                        return LLMResponse(content="", tool_calls=[], finish_reason="length")
+                    if idx == 2:
+                        # Round 1 retry (should receive 2x tool_round_max_tokens) -> emits tool_calls
+                        return LLMResponse(
+                            content=None,
+                            tool_calls=[ToolCallSpec(id="t1", name="list_failed_requests", arguments="{}")],
+                            finish_reason="tool_calls",
+                        )
+                    if idx == 3:
+                        # Round 2: finished tool investigation
+                        return LLMResponse(content="Done.", tool_calls=[], finish_reason="stop")
+                    # Call 4: final structured response
+                    valid = {
+                        "verdict": "ready_to_escalate",
+                        "claims": [
+                            {
+                                "claim_id": "K1",
+                                "quote": "The checkout API fails with a 500 error.",
+                                "status": "supported",
+                                "evidence_ids": ["R0000"],
+                                "reasoning": "Confirmed after truncated tool round retry.",
+                            }
+                        ],
+                        "missing_info": [],
+                        "engineer_summary": "R0000 500.",
+                        "customer_reply": "Escalated.",
+                    }
+                    return LLMResponse(content=json.dumps(valid), tool_calls=[], finish_reason="stop")
+
+            trunc_client = TruncatedToolRoundClient(cfg)
+            trunc_agent = PreflightAgent(settings=cfg, client=trunc_client)
+            trunc_outcome = asyncio.run(
+                trunc_agent.check_ticket(
+                    "The checkout API fails with a 500 error.",
+                    har,
+                    ticket_id="test-trunc-retry",
+                )
+            )
+            self.assertEqual(trunc_outcome.validation_status, "passed")
+            self.assertEqual(trunc_outcome.tool_rounds_used, 1)
+            self.assertEqual(trunc_outcome.tool_calls_made, 1)
+            self.assertEqual(trunc_client.calls[0]["max_tokens"], cfg.tool_round_max_tokens)
+            self.assertEqual(trunc_client.calls[1]["max_tokens"], cfg.tool_round_max_tokens * 2)
+            self.assertEqual(trunc_outcome.finish_reasons, ["length", "tool_calls", "stop", "stop"])
 
     def test_real_playwright_recordings_end_to_end(self) -> None:
         from eval.score import run_evaluation
