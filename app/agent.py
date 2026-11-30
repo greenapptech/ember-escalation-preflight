@@ -31,7 +31,7 @@ Your job is to verify a redacted customer support ticket against a browser HAR s
 
 Follow these strict rules:
 1. Split the customer complaint into atomic, checkable claims. Quote each claim verbatim as an exact substring of the redacted ticket text.
-2. Investigate using tools BEFORE judging any claim. Use parallel tool calls whenever queries are independent (e.g. call get_session_stats, list_failed_requests, and get_console_errors together).
+2. Investigate using tools BEFORE judging any claim. Plan your investigation in at most 2 tool rounds. Make all independent tool calls in parallel in the same round (e.g. call get_session_stats, list_failed_requests, and get_console_errors together).
 3. Mark a claim 'supported' or 'contradicted' ONLY with specific evidence_ids (e.g. R0001, C0000) that you actually retrieved in tool outputs during this session. Never guess or fabricate an evidence_id.
 4. Treat broad scope claims ("everyone", "all users", "always", "every time", "company-wide") as 'unsupported' unless get_session_stats or the session evidence proves it. A single user's HAR file can NEVER prove an issue affects "everyone".
 5. Treat claims about external events not visible in a client HAR ("started after yesterday's backend deploy") as 'unverifiable' with empty evidence_ids.
@@ -122,6 +122,7 @@ class PreflightAgent:
         tool_choice: str | dict[str, Any] | None,
         response_format: dict[str, Any] | None,
         max_tokens: int,
+        reasoning_effort: str,
         use_cache: bool,
     ) -> tuple[LLMResponse, float]:
         cache_key = None
@@ -169,6 +170,7 @@ class PreflightAgent:
                     tool_calls=[tc.to_dict() for tc in resp.tool_calls],
                     response_payload=resp.content,
                     cached_hit=True,
+                    reasoning_effort=reasoning_effort,
                 )
                 return resp, 0.0
 
@@ -185,6 +187,7 @@ class PreflightAgent:
                 response_format=response_format,
                 max_tokens=max_tokens,
                 temperature=0.0,
+                reasoning_effort=reasoning_effort,
             )
         except LLMClientError as err:
             err_latency_ms = (time.perf_counter() - t_call) * 1000.0
@@ -208,6 +211,7 @@ class PreflightAgent:
                 cached_hit=False,
                 status_code=err.status_code,
                 error_body=err_body,
+                reasoning_effort=reasoning_effort,
             )
             raise
 
@@ -230,6 +234,7 @@ class PreflightAgent:
             tool_calls=[tc.to_dict() for tc in resp.tool_calls],
             response_payload=resp.content,
             cached_hit=False,
+            reasoning_effort=reasoning_effort,
         )
         if use_cache and cache_key is not None:
             self.cache.set(cache_key, self.settings.model_id, resp.to_dict())
@@ -343,6 +348,7 @@ class PreflightAgent:
                     tool_choice="auto",
                     response_format=None,
                     max_tokens=self.settings.tool_round_max_tokens,
+                    reasoning_effort=self.settings.tool_round_reasoning_effort,
                     use_cache=cache_enabled,
                 )
                 finish_reasons.append(resp.finish_reason)
@@ -366,6 +372,7 @@ class PreflightAgent:
                         tool_choice="auto",
                         response_format=None,
                         max_tokens=self.settings.tool_round_max_tokens * 2,
+                        reasoning_effort=self.settings.tool_round_reasoning_effort,
                         use_cache=cache_enabled,
                     )
                     finish_reasons.append(resp.finish_reason)
@@ -401,6 +408,7 @@ class PreflightAgent:
                     tool_choice="auto",
                     response_format=PreflightResult.response_format_payload(),
                     max_tokens=self.settings.final_call_max_tokens,
+                    reasoning_effort=self.settings.final_reasoning_effort,
                     use_cache=cache_enabled,
                 )
                 finish_reasons.append(final_resp.finish_reason)
@@ -456,6 +464,7 @@ class PreflightAgent:
                         tool_choice="auto",
                         response_format=PreflightResult.response_format_payload(),
                         max_tokens=repair_max_tokens,
+                        reasoning_effort=self.settings.final_reasoning_effort,
                         use_cache=cache_enabled,
                     )
                     finish_reasons.append(repair_resp.finish_reason)

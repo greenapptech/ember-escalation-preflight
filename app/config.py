@@ -62,6 +62,8 @@ if HAS_PYDANTIC_SETTINGS:
         max_tool_rounds: int = 6
         tool_round_max_tokens: int = 2000
         final_call_max_tokens: int = 2400
+        tool_round_reasoning_effort: str = os.environ.get("TOOL_ROUND_REASONING_EFFORT", "low")
+        final_reasoning_effort: str = os.environ.get("FINAL_REASONING_EFFORT", "low")
 
         # Storage paths
         db_path: str = os.environ.get("PREFLIGHT_DB_PATH", "traces/preflight_ledger.sqlite3")
@@ -93,6 +95,8 @@ else:
         max_tool_rounds: int = 6
         tool_round_max_tokens: int = 2000
         final_call_max_tokens: int = 2400
+        tool_round_reasoning_effort: str = "low"
+        final_reasoning_effort: str = "low"
 
         # Storage paths
         db_path: str = "traces/preflight_ledger.sqlite3"
@@ -109,6 +113,10 @@ else:
                 self.budget_stop_usd = float(os.environ["BUDGET_STOP_USD"])
             if "MOCK_LLM" in os.environ:
                 self.mock_llm = os.environ["MOCK_LLM"] in ("1", "true", "True", "yes")
+            if "TOOL_ROUND_REASONING_EFFORT" in os.environ and self.tool_round_reasoning_effort == "low":
+                self.tool_round_reasoning_effort = os.environ["TOOL_ROUND_REASONING_EFFORT"]
+            if "FINAL_REASONING_EFFORT" in os.environ and self.final_reasoning_effort == "low":
+                self.final_reasoning_effort = os.environ["FINAL_REASONING_EFFORT"]
             if "PREFLIGHT_DB_PATH" in os.environ and self.db_path == "traces/preflight_ledger.sqlite3":
                 self.db_path = os.environ["PREFLIGHT_DB_PATH"]
             if "PREFLIGHT_TRACES_DIR" in os.environ and self.traces_dir == "traces":

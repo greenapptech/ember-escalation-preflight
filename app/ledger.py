@@ -142,6 +142,7 @@ class SpendLedger:
         is_mock: bool | None = None,
         status_code: int | None = None,
         error_body: str | None = None,
+        reasoning_effort: str | None = None,
     ) -> float:
         now_utc = datetime.datetime.now(datetime.timezone.utc)
         ts_iso = now_utc.isoformat()
@@ -184,6 +185,7 @@ class SpendLedger:
                 "call_index": call_index,
                 "kind": kind,
                 "model": model,
+                "reasoning_effort": reasoning_effort,
                 "is_mock": mock_flag,
                 "cached_hit": cached_hit,
                 "usage": {

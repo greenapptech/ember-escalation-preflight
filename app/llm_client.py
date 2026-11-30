@@ -94,6 +94,7 @@ class LLMClient:
         response_format: dict[str, Any] | None = None,
         max_tokens: int = 2000,
         temperature: float = 0.0,
+        reasoning_effort: str = "low",
     ) -> LLMResponse:
         if tool_choice is not None and tool_choice != "auto":
             raise ValueError(
@@ -113,6 +114,7 @@ class LLMClient:
             response_format=response_format,
             max_tokens=max_tokens,
             temperature=temperature,
+            reasoning_effort=reasoning_effort,
         )
 
     async def _live_complete(
@@ -124,6 +126,7 @@ class LLMClient:
         response_format: dict[str, Any] | None,
         max_tokens: int,
         temperature: float,
+        reasoning_effort: str = "low",
     ) -> LLMResponse:
         if tool_choice is not None and tool_choice != "auto":
             raise ValueError(
@@ -141,6 +144,7 @@ class LLMClient:
             "messages": messages,
             "max_completion_tokens": max_tokens,
             "temperature": temperature,
+            "reasoning_effort": reasoning_effort,
         }
         if tools:
             payload["tools"] = tools

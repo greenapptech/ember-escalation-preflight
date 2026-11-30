@@ -148,6 +148,12 @@ async def run_batch(
         "fixtures_dir": str(fixtures_dir),
         "model_id": cfg.model_id,
         "mock_llm": cfg.mock_llm,
+        "reasoning_effort": {
+            "tool_round": cfg.tool_round_reasoning_effort,
+            "final": cfg.final_reasoning_effort,
+        },
+        "tool_round_reasoning_effort": cfg.tool_round_reasoning_effort,
+        "final_reasoning_effort": cfg.final_reasoning_effort,
         "concurrency": concurrency,
         "use_cache": use_cache,
         "tickets_discovered": len(ticket_dirs),
