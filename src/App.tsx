@@ -253,9 +253,11 @@ export default function App() {
           const list: FixtureScenario[] = fixData.fixtures || [];
           setFixtures(list);
           if (list.length > 0) {
-            // Default to eval-15 (contradicted 500 vs 403 with leaked JWT & email) for immediate demo impact
+            // Default to T02 (real recording contradicted 500 vs 422) or eval-15 for immediate demo impact
             const defaultScenario =
-              list.find((f) => f.id === 'eval-15-contradicted-500-vs-403-with-secrets') || list[0];
+              list.find((f) => f.id === 'T02') ||
+              list.find((f) => f.id === 'eval-15-contradicted-500-vs-403-with-secrets') ||
+              list[0];
             setSelectedFixtureId(defaultScenario.id);
             setTicketText(defaultScenario.ticket);
             setHarObject(defaultScenario.har);
@@ -926,7 +928,7 @@ export default function App() {
                               </td>
                               <td
                                 className={`py-2 px-3 text-right font-semibold ${
-                                  ev.status >= 500 || ev.status === 0
+                                  ev.status >= 500 || ev.status <= 0
                                     ? 'text-red-700'
                                     : ev.status >= 400
                                     ? 'text-amber-700'

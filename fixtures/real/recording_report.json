@@ -1,0 +1,82 @@
+[
+  {
+    "ticket": "T01",
+    "status": "OK",
+    "errors": [],
+    "entries": 10,
+    "size_kb": 28.7,
+    "failures": []
+  },
+  {
+    "ticket": "T02",
+    "status": "OK",
+    "errors": [],
+    "entries": 8,
+    "size_kb": 24.7,
+    "failures": []
+  },
+  {
+    "ticket": "T03",
+    "status": "OK",
+    "errors": [],
+    "entries": 6,
+    "size_kb": 20.3,
+    "failures": []
+  },
+  {
+    "ticket": "T04",
+    "status": "OK",
+    "errors": [],
+    "entries": 6,
+    "size_kb": 20.8,
+    "failures": []
+  },
+  {
+    "ticket": "T05",
+    "status": "OK",
+    "errors": [],
+    "entries": 14,
+    "size_kb": 44.5,
+    "failures": []
+  },
+  {
+    "ticket": "T06",
+    "status": "OK",
+    "errors": [],
+    "entries": 9,
+    "size_kb": 26.6,
+    "failures": []
+  },
+  {
+    "ticket": "T07",
+    "status": "OK",
+    "errors": [],
+    "entries": 7,
+    "size_kb": 23.4,
+    "failures": []
+  },
+  {
+    "ticket": "T08",
+    "status": "OK",
+    "errors": [],
+    "entries": 9,
+    "size_kb": 26.8,
+    "failures": []
+  },
+  {
+    "ticket": "T09",
+    "status": "OK",
+    "errors": [],
+    "entries": 8,
+    "size_kb": 24.6,
+    "failures": []
+  },
+  {
+    "ticket": "T10",
+    "status": "OK",
+    "errors": [],
+    "entries": 8,
+    "size_kb": 24.7,
+    "failures": []
+  }
+]

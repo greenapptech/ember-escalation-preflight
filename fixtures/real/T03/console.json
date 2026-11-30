@@ -1,0 +1,14 @@
+[
+  {
+    "level": "error",
+    "text": "Access to fetch at 'http://127.0.0.1:8001/api/coupons' from origin 'http://localhost:8001' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+    "url": "http://localhost:8001/",
+    "timestamp": "2026-11-29T21:37:35"
+  },
+  {
+    "level": "error",
+    "text": "Failed to load resource: net::ERR_FAILED",
+    "url": "http://127.0.0.1:8001/api/coupons",
+    "timestamp": "2026-11-29T21:37:35"
+  }
+]

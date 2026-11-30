@@ -558,6 +558,47 @@ class TestAgentLoop(unittest.TestCase):
             self.assertEqual(cutoff_outcome.tool_rounds_used, 6)
             self.assertEqual(cutoff_outcome.validation_status, "passed")
 
+    def test_real_playwright_recordings_end_to_end(self) -> None:
+        from eval.score import run_evaluation
+
+        real_dir = Path("fixtures/real")
+        self.assertTrue((real_dir / "T03" / "session.har").exists())
+        self.assertTrue((real_dir / "T05" / "console.json").exists())
+
+        # Verify T03 real Playwright HAR status=-1 + _failureText + console.json discovery
+        parsed_t03 = parse_har(real_dir / "T03" / "session.har", TicketRedactor())
+        failed_t03 = [e for e in parsed_t03.entries if e.status <= 0]
+        self.assertEqual(len(failed_t03), 1)
+        self.assertEqual(failed_t03[0].status, -1)
+        self.assertEqual(failed_t03[0].failure_text, "net::ERR_FAILED")
+        self.assertGreaterEqual(len(parsed_t03.console_entries), 1)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg = Settings(
+                db_path=str(Path(tmpdir) / "real_eval.sqlite"),
+                traces_dir=tmpdir,
+                mock_llm=True,
+                use_cache=False,
+            )
+            summary = asyncio.run(
+                run_evaluation(
+                    eval_dir=real_dir,
+                    report_path=Path(tmpdir) / "report.md",
+                    json_out_path=Path(tmpdir) / "results.json",
+                    use_cache=False,
+                    settings=cfg,
+                )
+            )
+            self.assertEqual(summary["tickets_evaluated"], 10)
+            self.assertEqual(summary["verdict_accuracy"], 1.0, summary["tickets"])
+            self.assertEqual(summary["claim_status_accuracy"], 1.0, summary["tickets"])
+            self.assertEqual(summary["missing_info_recall"], "n/a")
+            self.assertEqual(summary["invalid_citation_rate"], 0.0)
+            self.assertEqual(summary["redaction_recall"], 1.0)
+            self.assertEqual(summary["planted_secrets_tested"], 4)
+            self.assertEqual(summary["planted_secrets_leaked"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
+

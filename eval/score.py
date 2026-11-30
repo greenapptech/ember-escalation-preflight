@@ -32,7 +32,10 @@ async def run_evaluation(
     settings: Settings | None = None,
 ) -> dict[str, Any]:
     root = Path(eval_dir)
-    if not root.exists() or not list(root.glob("eval-*")):
+    has_labeled = root.exists() and any(
+        p.is_dir() and (p / "labels.json").exists() for p in root.iterdir()
+    )
+    if not has_labeled:
         generate_eval_set(root)
 
     cfg = settings or get_settings()

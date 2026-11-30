@@ -274,10 +274,15 @@
             const text = await fileInput.files[0].text();
             harJson = JSON.parse(text);
           }
+          const presetItem = fixtures[document.getElementById('preset-select').value] || {};
           const res = await fetch('/api/check', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ticket_text: ticketText, har_json: harJson })
+            body: JSON.stringify({
+              ticket_text: ticketText,
+              har_json: harJson,
+              ticket_id: presetItem.id || 'live-check',
+            })
           });
           const data = await res.json();
           renderResult(data);

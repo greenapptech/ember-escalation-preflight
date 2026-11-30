@@ -27,6 +27,69 @@ from fixtures.generate import EVAL_SCENARIOS, generate_eval_set, generate_scale_
 
 _BATCH_JOBS: dict[str, dict[str, Any]] = {}
 
+
+def _load_all_fixtures() -> list[dict[str, Any]]:
+    """Return real Playwright recordings from fixtures/real/T01..T10 followed by the 15 template eval scenarios."""
+    items: list[dict[str, Any]] = []
+    real_root = Path("fixtures/real")
+    if real_root.exists():
+        for t_dir in sorted([p for p in real_root.iterdir() if p.is_dir() and (p / "ticket.txt").exists()]):
+            try:
+                ticket_txt = (t_dir / "ticket.txt").read_text(encoding="utf-8")
+                har_obj = (
+                    json.loads((t_dir / "session.har").read_text(encoding="utf-8"))
+                    if (t_dir / "session.har").exists()
+                    else {}
+                )
+                labels_obj = (
+                    json.loads((t_dir / "labels.json").read_text(encoding="utf-8"))
+                    if (t_dir / "labels.json").exists()
+                    else {}
+                )
+                console_list = (
+                    json.loads((t_dir / "console.json").read_text(encoding="utf-8"))
+                    if (t_dir / "console.json").exists()
+                    else []
+                )
+                note = str(labels_obj.get("notes") or labels_obj.get("expected_verdict") or "Real Recording")
+                items.append({
+                    "id": t_dir.name,
+                    "title": f"[Real Recording] {note[:72]}",
+                    "ticket": ticket_txt,
+                    "har": har_obj,
+                    "console": console_list if isinstance(console_list, list) else [],
+                    "labels": labels_obj,
+                })
+            except Exception:
+                continue
+    items.extend(EVAL_SCENARIOS)
+    return items
+
+
+def _resolve_sidecar_console(ticket_id: str, explicit_console: Any = None) -> list[dict[str, Any]] | None:
+    if isinstance(explicit_console, list):
+        return explicit_console
+    if isinstance(explicit_console, str) and explicit_console.strip():
+        try:
+            parsed = json.loads(explicit_console)
+            if isinstance(parsed, list):
+                return parsed
+        except Exception:
+            pass
+    for base in (Path("fixtures/real"), Path("fixtures/eval")):
+        candidate = base / ticket_id / "console.json"
+        if candidate.exists():
+            try:
+                loaded = json.loads(candidate.read_text(encoding="utf-8"))
+                if isinstance(loaded, list):
+                    return loaded
+                if isinstance(loaded, dict) and isinstance(loaded.get("messages"), list):
+                    return loaded["messages"]
+            except Exception:
+                pass
+    return None
+
+
 try:
     from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
     from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
@@ -56,7 +119,7 @@ try:
 
     @app.get("/api/fixtures")
     async def list_eval_fixtures() -> dict[str, Any]:
-        return {"fixtures": EVAL_SCENARIOS}
+        return {"fixtures": _load_all_fixtures()}
 
     @app.post("/api/check")
     async def check_ticket_endpoint(
@@ -66,11 +129,13 @@ try:
         ticket_id: str | None = Form(default=None),
     ) -> dict[str, Any]:
         content_type = request.headers.get("content-type", "")
+        explicit_console: Any = None
         if "application/json" in content_type:
             body = await request.json()
             t_text = str(body.get("ticket_text") or "")
             har_payload = body.get("har_json") or body.get("har_file") or {}
             t_id = str(body.get("ticket_id") or f"ticket-{uuid.uuid4().hex[:8]}")
+            explicit_console = body.get("console_json") or body.get("sidecar_console")
         else:
             t_text = ticket_text or ""
             t_id = ticket_id or f"ticket-{uuid.uuid4().hex[:8]}"
@@ -88,6 +153,7 @@ try:
             ticket_text=t_text,
             har_data=har_payload,
             ticket_id=t_id,
+            sidecar_console=_resolve_sidecar_console(t_id, explicit_console),
         )
         return outcome.to_dict()
 
@@ -158,13 +224,18 @@ async def _cli_dispatch() -> None:
     elif args.cmd == "export":
         print(json.dumps(SpendLedger().export_bundle()))
     elif args.cmd == "fixtures":
-        print(json.dumps({"fixtures": EVAL_SCENARIOS}))
+        print(json.dumps({"fixtures": _load_all_fixtures()}))
     elif args.cmd == "check":
         agent = PreflightAgent()
+        t_id = str(data.get("ticket_id") or "ticket-live")
         outcome = await agent.check_ticket(
             ticket_text=str(data.get("ticket_text") or ""),
             har_data=data.get("har_json") or data.get("har_text") or "{}",
-            ticket_id=str(data.get("ticket_id") or "ticket-live"),
+            ticket_id=t_id,
+            sidecar_console=_resolve_sidecar_console(
+                t_id,
+                data.get("console_json") or data.get("sidecar_console"),
+            ),
             use_cache=bool(data.get("use_cache", False)),
         )
         print(json.dumps(outcome.to_dict()))

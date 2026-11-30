@@ -1,0 +1,14 @@
+[
+  {
+    "level": "error",
+    "text": "Uncaught TypeError: Cannot read properties of null (reading 'map')",
+    "url": "http://localhost:8001/",
+    "timestamp": "2026-11-29T21:37:57"
+  },
+  {
+    "level": "error",
+    "text": "Uncaught TypeError: Cannot read properties of null (reading 'map')",
+    "url": "http://localhost:8001/",
+    "timestamp": "2026-11-29T21:38:00"
+  }
+]

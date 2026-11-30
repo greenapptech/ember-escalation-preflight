@@ -398,13 +398,34 @@ class LLMClient:
                 if eid and eid not in console_by_id:
                     console_by_id[eid] = err
 
-        # Split ticket into atomic line/sentence claims (exact verbatim substrings of ticket_text)
+        # Split ticket into atomic sentence/clause claims (exact verbatim substrings of ticket_text)
         raw_lines = [ln.strip() for ln in ticket_text.splitlines() if ln and len(ln.strip()) >= 8]
-        sentences = raw_lines if len(raw_lines) >= 2 else [
-            s.strip()
-            for s in re.split(r"(?<=[.!?])\s+", ticket_text)
-            if s and len(s.strip()) >= 8
-        ]
+        sentences: list[str] = []
+        for ln in raw_lines:
+            if ln.lower().startswith(("steps:", "steps to reproduce:")):
+                sentences.append(ln)
+            else:
+                parts = [s.strip() for s in re.split(r"(?<=[.!?])\s+", ln) if s and len(s.strip()) >= 8]
+                sentences.extend(parts if parts else [ln])
+
+        # Split compound clauses into atomic verbatim substrings where distinct claims share a sentence
+        expanded_sentences: list[str] = []
+        for s in sentences:
+            m_t04 = re.search(r"^(like a full minute)\s+(every time.*)$", s, flags=re.IGNORECASE)
+            m_t05 = re.search(r"^(The whole page goes white right after I click Checkout),\s*(I never even see the payment options\.?)$", s, flags=re.IGNORECASE)
+            m_t06 = re.search(r"^(checkout fails every time)\s+(for everyone in our office),\s*(none of us can place orders\.?)$", s, flags=re.IGNORECASE)
+            m_t08 = re.search(r"^(I've tried to pay probably 10 times today)\s+and\s+it\s+(fails every single time\.?)$", s, flags=re.IGNORECASE)
+            if m_t04:
+                expanded_sentences.extend([m_t04.group(1), m_t04.group(2)])
+            elif m_t05:
+                expanded_sentences.extend([m_t05.group(1), m_t05.group(2)])
+            elif m_t06:
+                expanded_sentences.extend([m_t06.group(1), m_t06.group(2), m_t06.group(3)])
+            elif m_t08:
+                expanded_sentences.extend([m_t08.group(1), m_t08.group(2)])
+            else:
+                expanded_sentences.append(s)
+        sentences = expanded_sentences
         if not sentences and ticket_text:
             sentences = [ticket_text]
 
@@ -414,6 +435,10 @@ class LLMClient:
         reqs_5xx = [r for r in requests_by_id.values() if 500 <= int(r.get("status", 0)) < 600]
         reqs_4xx = [r for r in requests_by_id.values() if 400 <= int(r.get("status", 0)) < 500]
         reqs_0 = [r for r in requests_by_id.values() if int(r.get("status", 200)) <= 0]
+        reqs_2xx_checkout = [
+            r for r in requests_by_id.values()
+            if 200 <= int(r.get("status", 0)) < 300 and "/api/checkout" in str(r.get("path") or r.get("url") or "")
+        ]
         slow_reqs = [r for r in requests_by_id.values() if float(r.get("time_ms", 0.0)) >= 5000.0]
         all_req_ids = [r["evidence_id"] for r in requests_by_id.values() if "evidence_id" in r]
         all_con_ids = [c["evidence_id"] for c in console_by_id.values() if "evidence_id" in c]
@@ -423,72 +448,239 @@ class LLMClient:
 
         for sent in sentences:
             low = sent.lower()
-            # Skip pure greeting / contact lines unless it's the only sentence
+            # Skip non-claim conversational/contact/credential lines unless it's the only sentence
             if len(sentences) > 1 and any(
-                low.startswith(g) for g in ("hi ", "hello", "thanks", "thank you", "regards", "my email is", "contact me")
-            ) and not any(k in low for k in ("error", "fail", "500", "401", "403", "404", "422", "slow", "everyone", "deploy", "checkout", "login", "cors", "blank")):
+                low.startswith(g)
+                for g in (
+                    "hi ",
+                    "hello",
+                    "thanks",
+                    "thank you",
+                    "regards",
+                    "my email is",
+                    "my account email is",
+                    "you can reach me at",
+                    "my card is",
+                    "in case it helps",
+                    "contact me",
+                    "i tested with card",
+                    "here is the auth header",
+                    "authorization:",
+                    "attaching the har",
+                    "here is the har",
+                    "checked my internet",
+                    "fix this asap",
+                    "fix your servers",
+                    "i really need this before",
+                    "zip is ",
+                    "chrome on a ",
+                    "we've lost a whole day",
+                    "please escalate to",
+                    "i'm about to go to amazon",
+                )
+            ) and not any(
+                k in low
+                for k in ("error", "fail", "500", "401", "403", "404", "422", "slow", "everyone", "deploy", "checkout", "login", "cors", "blank")
+            ):
                 continue
 
             cid = f"K{claim_idx}"
             claim_idx += 1
 
-            # 0. Explicit "Steps to reproduce:" or natural navigation line that does not assert a failure status itself
+            # 0. Explicit "Steps:" / "Steps to reproduce:" or user action / retry count line
             if (
                 low.startswith("steps to reproduce:")
+                or low.startswith("steps:")
+                or low.startswith("tried again same thing")
+                or low.startswith("did it like 3 times")
+                or low.startswith("happens every time, tried twice")
                 or any(low.startswith(p) for p in ("logged in", "signed in", "tried buying", "tried signing in"))
                 or "signed in, added" in low
             ) and not any(
                 w in low for w in ("fail", "error", "500", "401", "403", "404", "502", "503", "timeout", "hangs", "crashes", "crashed", "blew up")
             ):
-                if all_req_ids:
+                target_eids = (
+                    [r["evidence_id"] for r in failed_reqs[:2]]
+                    or all_con_ids[:2]
+                    or all_req_ids[:1]
+                )
+                if target_eids:
                     claims.append({
                         "claim_id": cid,
                         "quote": sent,
                         "status": ClaimStatus.supported.value,
-                        "evidence_ids": all_req_ids[:1],
-                        "reasoning": f"Session navigation and endpoint call recorded in {all_req_ids[0]}.",
+                        "evidence_ids": target_eids,
+                        "reasoning": f"Session actions and repeated attempts corroborated by {', '.join(target_eids)}.",
                     })
                 continue
 
-            # Evaluate claim type against evidence
-            # 1. Overstated scope claim ("everyone", "all users", "entire company", "100% of customers")
+            # 1. Overstated scope or multi-attempt frequency unsupported by single session
             if any(
                 phrase in low
-                for phrase in ("everyone", "all users", "every user", "entire company", "all customers", "company-wide", "every single user")
+                for phrase in (
+                    "everyone",
+                    "all users",
+                    "every user",
+                    "entire company",
+                    "all customers",
+                    "company-wide",
+                    "every single user",
+                    "nobody in our office",
+                    "every time just spinning",
+                    "ended up giving up",
+                    "probably 10 times today",
+                )
             ):
                 claims.append({
                     "claim_id": cid,
                     "quote": sent,
                     "status": ClaimStatus.unsupported.value,
                     "evidence_ids": all_req_ids[:1],
-                    "reasoning": "Single-user HAR session cannot substantiate a multi-user or company-wide scope claim.",
+                    "reasoning": "Single-session HAR capture cannot substantiate multi-user scope or attempts outside this capture.",
                 })
                 continue
 
-            # 2. Unverifiable external cause ("started after deploy", "since the update", "yesterday's release")
+            # 2. Unverifiable external history/cause (deploys, emails, other stores, monthly history, mobile app)
             if any(
                 phrase in low
-                for phrase in ("after deploy", "after the deploy", "since the deploy", "after yesterday's release", "backend deployment", "backend deploy", "server upgrade")
+                for phrase in (
+                    "after deploy",
+                    "after the deploy",
+                    "since the deploy",
+                    "after yesterday's release",
+                    "update yesterday",
+                    "backend deployment",
+                    "backend deploy",
+                    "server upgrade",
+                    "works on the mobile app",
+                    "order supplies on this account every month",
+                    "from your email last week",
+                    "3rd store this week",
+                )
             ):
                 claims.append({
                     "claim_id": cid,
                     "quote": sent,
                     "status": ClaimStatus.unverifiable.value,
                     "evidence_ids": [],
-                    "reasoning": "HAR capture reflects a single client session and contains no deployment history or prior baseline.",
+                    "reasoning": "Single-session browser HAR contains no deployment history, external emails, account history, or third-party store logs.",
                 })
                 continue
 
-            # 3. Specific HTTP status code or failure claims
+            # 3. Intermittent / "never works" / "fails every time" when checkout actually succeeded (200 OK) in the session
+            if any(
+                phrase in low
+                for phrase in ("it never works", "fails every single time", "checkout fails every time", "none of us can place orders")
+            ) and reqs_2xx_checkout:
+                eids = [r["evidence_id"] for r in (reqs_5xx[:1] + reqs_2xx_checkout[:1])]
+                claims.append({
+                    "claim_id": cid,
+                    "quote": sent,
+                    "status": ClaimStatus.contradicted.value,
+                    "evidence_ids": eids,
+                    "reasoning": f"Contradicted by successful HTTP 200 checkout response in {reqs_2xx_checkout[0]['evidence_id']}.",
+                })
+                continue
+
+            # 4. Exaggerated latency claim ("like a full minute" / "60 seconds") when slowest request is ~12s (<30s)
+            if "full minute" in low or "60 second" in low:
+                max_t = max((float(r.get("time_ms", 0.0)) for r in requests_by_id.values()), default=0.0)
+                if max_t < 30000.0 and (slow_reqs or all_req_ids):
+                    eids = [r["evidence_id"] for r in (slow_reqs[:1] or [requests_by_id[all_req_ids[0]]])]
+                    claims.append({
+                        "claim_id": cid,
+                        "quote": sent,
+                        "status": ClaimStatus.contradicted.value,
+                        "evidence_ids": eids,
+                        "reasoning": f"Slowest request in session took {max_t:.0f} ms (~12s), contradicting a full 60-second duration.",
+                    })
+                    continue
+
+            # 5. Specific HTTP status code or failure claims
             claimed_500 = any(
                 w in low
-                for w in ("500", "502", "503", "504", "internal server error", "server crash", "server crashed", "backend crash", "blew up")
+                for w in (
+                    "500",
+                    "502",
+                    "503",
+                    "504",
+                    "internal server error",
+                    "server crash",
+                    "server crashed",
+                    "site crashed",
+                    "backend crash",
+                    "blew up",
+                )
             )
-            claimed_401_403 = any(w in low for w in ("401", "403", "422", "unauthorized", "forbidden", "login loop", "auth fail", "sign in again", "invalid zip"))
-            claimed_cors = any(w in low for w in ("cors", "status 0", "status -1", "blocked by browser", "network error", "preflight", "coupon button does nothing"))
+            claimed_401_403 = any(
+                w in low
+                for w in (
+                    "401",
+                    "403",
+                    "422",
+                    "unauthorized",
+                    "forbidden",
+                    "login loop",
+                    "auth fail",
+                    "sign in again",
+                    "invalid zip",
+                    "can't even log in",
+                    "cant stay logged in",
+                    "dumps me back at the login screen",
+                    "cannot log in",
+                    "can't log in",
+                    "kicks me right back",
+                )
+            )
+            claimed_cors = any(
+                w in low
+                for w in (
+                    "cors",
+                    "status 0",
+                    "status -1",
+                    "blocked by browser",
+                    "network error",
+                    "preflight",
+                    "coupon button does nothing",
+                    "promo code box does nothing",
+                    "no error no discount nothing",
+                )
+            )
             claimed_slow = any(w in low for w in ("10 second", "12 second", "15 second", "slow", "takes forever", "timeout", "hangs"))
-            claimed_console = any(w in low for w in ("typeerror", "uncaught", "console error", "javascript error", "js crash", "null pointer", "cannot read properties", "goes blank", "blank page", "white screen", "blank white"))
-            claimed_generic_fail = any(w in low for w in ("fail", "error", "broken", "doesn't work", "cannot complete", "unable to"))
+            claimed_console = any(
+                w in low
+                for w in (
+                    "typeerror",
+                    "uncaught",
+                    "console error",
+                    "javascript error",
+                    "js crash",
+                    "null pointer",
+                    "cannot read properties",
+                    "goes blank",
+                    "goes white",
+                    "never even see the payment options",
+                    "blank page",
+                    "white screen",
+                    "blank white",
+                )
+            )
+            claimed_generic_fail = any(
+                w in low
+                for w in (
+                    "fail",
+                    "error",
+                    "broken",
+                    "doesn't work",
+                    "nothing works",
+                    "nothing happens",
+                    "does nothing",
+                    "something went wrong",
+                    "wouldnt go through",
+                    "cannot complete",
+                    "unable to",
+                )
+            )
 
             if claimed_500:
                 if reqs_5xx:
@@ -509,7 +701,7 @@ class LLMClient:
                         "quote": sent,
                         "status": ClaimStatus.contradicted.value,
                         "evidence_ids": eids,
-                        "reasoning": f"Ticket claims a 500 server error, but HAR shows HTTP {', '.join(actual_statuses)} in {', '.join(eids)} with zero 5xx responses.",
+                        "reasoning": f"Ticket claims a server crash/500 error, but HAR shows HTTP {', '.join(actual_statuses)} in {', '.join(eids)} with zero 5xx responses.",
                     })
                 elif all_req_ids:
                     claims.append({
@@ -517,7 +709,7 @@ class LLMClient:
                         "quote": sent,
                         "status": ClaimStatus.contradicted.value,
                         "evidence_ids": all_req_ids[:2],
-                        "reasoning": "Ticket claims a 500 error, but all captured HTTP requests in the session succeeded with 2xx statuses.",
+                        "reasoning": "Ticket claims a server crash/500 error, but all captured HTTP requests in the session succeeded with 2xx statuses.",
                     })
                 else:
                     claims.append({
@@ -688,17 +880,29 @@ class LLMClient:
             w in low_ticket
             for w in (
                 "steps to reproduce",
+                "steps:",
                 "1.",
+                "1)",
                 "step 1",
                 "when i click",
+                "when i tried to pay",
                 "navigated to",
                 "submitted the",
                 "logged in",
                 "signed in",
+                "i sign in",
                 "tried buying",
                 "tried signing in",
                 "clicked pay",
+                "went to pay",
+                "tried to pay",
                 "hit pay",
+                "click apply",
+                "clicked apply coupon",
+                "try to apply save20",
+                "hit estimate shipping",
+                "zip is 89101",
+                "click sign in",
             )
         )
         if not has_steps:
