@@ -1,0 +1,28 @@
+{
+  "fixtures_dir": "fixtures/real",
+  "model_id": "muse-ember-1.0",
+  "mock_llm": false,
+  "concurrency": 1,
+  "use_cache": false,
+  "tickets_discovered": 1,
+  "tickets_processed": 1,
+  "budget_stopped_early": false,
+  "verdict_distribution": {
+    "ready_to_escalate": 0,
+    "needs_info": 0,
+    "contradicted_by_evidence": 0,
+    "none": 1
+  },
+  "validation_pass_rate": 0.0,
+  "total_spend_usd": 0.0011,
+  "mean_cost_per_ticket_usd": 0.0011,
+  "median_cost_per_ticket_usd": 0.0011,
+  "p50_latency_ms": 3868.95,
+  "p95_latency_ms": 3868.95,
+  "wall_time_ms": 3869.87,
+  "mean_tool_calls_per_ticket": 3,
+  "total_prompt_tokens": 3813,
+  "total_cached_tokens": 0,
+  "total_completion_tokens": 1438,
+  "cached_token_share": 0.0
+}

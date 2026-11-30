@@ -64,7 +64,7 @@
 
 ## 2. Why Muse Ember (`muse-ember-1.0`)
 
-1. **Unit Economics That Unlock 100% Triage Coverage:** Meta prices `muse-ember-1.0` at **$0.10 / 1M input tokens**, **$0.004 / 1M cached input tokens**, and **$0.50 / 1M output tokens** (with a >200K long-context tier at $0.30 / $0.012 / $1.50 per 1M). By keeping the system prompt and 6 tool definitions byte-identical across tickets, repeat calls hit the $0.004/M cached prefix tier. Estimated at roughly $0.003 per ticket (about 6 calls, ~20K input / 1.5K output tokens), or about $3 per 1,000 tickets. Measured cost from live runs: pending.
+1. **Unit Economics That Unlock 100% Triage Coverage:** Meta prices `muse-ember-1.0` at **$0.10 / 1M input tokens**, **$0.004 / 1M cached input tokens**, and **$0.50 / 1M output tokens** (with a >200K long-context tier at $0.30 / $0.012 / $1.50 per 1M). By keeping the system prompt and 6 tool definitions byte-identical across tickets, repeat calls hit the $0.004/M cached prefix tier. Measured cost from live runs (`reasoning_effort=low`): **$0.0027 per ticket** (9.0 s mean latency), or about **$2.70 per 1,000 tickets**.
 2. **Parallel Tool Calling & Strict JSON-Schema Output:** Instead of stuffing an entire 50 MB HAR file into a prompt, Ember investigates selectively using `list_failed_requests`, `get_request`, `search_entries`, `get_timeline`, `get_console_errors`, and `get_session_stats`, then emits a schema-validated `PreflightResult`.
 
 ---
@@ -148,7 +148,22 @@ python -m app.ledger export --out traces/ledger_export.json
 
 ## 4. Evaluation Suite (`eval/score.py` on 10 Real Recordings + 15 Template Tickets)
 
-`eval/report.md` and `eval/results.json` are excluded from default commits while `MOCK_LLM=1` is active so mock-mode numbers (`$0.00` spend) are never confused with live Meta Model API (`muse-ember-1.0`) evaluation runs. To generate the evaluation report against live Muse Ember:
+**Measured, Nov 29, 2026, `reasoning_effort=low`.**
+
+| Metric (n=10 real recordings) | Rules baseline | Muse Ember      |
+| ----------------------------- | -------------- | --------------- |
+| Strict verdict accuracy       | 1/10 (10%)     | 8/10 (80%)      |
+| Lenient verdict accuracy      | 6/10           | 9/10            |
+| Claim status accuracy         | 14/31 (45.2%)  | 27/31 (87.1%)   |
+| Contradictions caught         | 1/5            | 5/5             |
+| Invalid citations             | 0%             | 0% (0/85)       |
+| Secrets leaked                | 0/4            | 0/4             |
+| Cost / latency per ticket     | $0 / 73 ms     | $0.0027 / 9.0 s |
+
+- **T07:** Ember asked for the browser version (lenient pass).
+- **T03:** Ember read "no error" as contradicted by a console CORS error the customer never saw.
+
+To reproduce or re-run the evaluation report against live Muse Ember:
 
 ```bash
 MOCK_LLM=0 MODEL_API_KEY="your-key" python -m eval.score --eval-dir fixtures/real --no-cache

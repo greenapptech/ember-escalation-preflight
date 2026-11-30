@@ -1,0 +1,50 @@
+{
+  "fixtures_dir": "fixtures/real",
+  "model_id": "muse-ember-1.0",
+  "mock_llm": false,
+  "reasoning_effort": {
+    "tool_round": "low",
+    "final": "low"
+  },
+  "tool_round_reasoning_effort": "low",
+  "final_reasoning_effort": "low",
+  "concurrency": 1,
+  "use_cache": false,
+  "tickets_discovered": 1,
+  "tickets_processed": 1,
+  "budget_stopped_early": false,
+  "verdict_distribution": {
+    "ready_to_escalate": 1,
+    "needs_info": 0,
+    "contradicted_by_evidence": 0,
+    "none": 0
+  },
+  "validation_pass_rate": 1.0,
+  "total_spend_usd": 0.002816,
+  "mean_cost_per_ticket_usd": 0.002816,
+  "median_cost_per_ticket_usd": 0.002816,
+  "p50_latency_ms": 11024.74,
+  "p95_latency_ms": 11024.74,
+  "wall_time_ms": 11029.27,
+  "mean_tool_calls_per_ticket": 11,
+  "total_prompt_tokens": 14497,
+  "total_cached_tokens": 4200,
+  "total_completion_tokens": 3539,
+  "cached_token_share": 0.2897,
+  "tickets": [
+    {
+      "ticket_id": "T01",
+      "verdict": "ready_to_escalate",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002816,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    }
+  ]
+}

@@ -81,9 +81,15 @@ async function startServer() {
   app.get('/api/eval', async (req, res) => {
     try {
       const resultsPath = path.join(process.cwd(), 'eval', 'results.json');
+      const liveResultsPath = path.join(process.cwd(), 'eval', 'results_live.json');
       if (req.query.refresh !== '1') {
-        if (fs.existsSync(resultsPath)) {
-          const raw = await fs.promises.readFile(resultsPath, 'utf-8');
+        const targetPath = fs.existsSync(resultsPath)
+          ? resultsPath
+          : fs.existsSync(liveResultsPath)
+            ? liveResultsPath
+            : null;
+        if (targetPath) {
+          const raw = await fs.promises.readFile(targetPath, 'utf-8');
           res.json(JSON.parse(raw));
           return;
         }
