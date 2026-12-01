@@ -1,0 +1,1454 @@
+{
+  "fixtures_dir": "fixtures/scale",
+  "model_id": "muse-ember-1.0",
+  "mock_llm": false,
+  "reasoning_effort": {
+    "tool_round": "low",
+    "final": "low"
+  },
+  "tool_round_reasoning_effort": "low",
+  "final_reasoning_effort": "low",
+  "concurrency": 8,
+  "use_cache": false,
+  "tickets_discovered": 100,
+  "tickets_processed": 100,
+  "budget_stopped_early": false,
+  "verdict_distribution": {
+    "ready_to_escalate": 10,
+    "needs_info": 28,
+    "contradicted_by_evidence": 62,
+    "none": 0
+  },
+  "validation_pass_rate": 1.0,
+  "total_spend_usd": 0.17537,
+  "mean_cost_per_ticket_usd": 0.001754,
+  "median_cost_per_ticket_usd": 0.001706,
+  "p50_latency_ms": 7868.22,
+  "p95_latency_ms": 11394.99,
+  "wall_time_ms": 105676.75,
+  "mean_tool_calls_per_ticket": 5.76,
+  "total_prompt_tokens": 947033,
+  "total_cached_tokens": 635124,
+  "total_completion_tokens": 283277,
+  "cached_token_share": 0.6706,
+  "tickets": [
+    {
+      "ticket_id": "ticket-0001",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002083,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0002",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002401,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0003",
+      "verdict": "ready_to_escalate",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002165,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0004",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001931,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0005",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001957,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0006",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002208,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0007",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.00189,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0008",
+      "verdict": "ready_to_escalate",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002172,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0009",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 3,
+      "cost_usd": 0.001976,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0010",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002354,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0011",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001983,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0012",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 3,
+      "cost_usd": 0.001408,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0013",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001991,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0014",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002739,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0015",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001932,
+      "finish_reasons": [
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0016",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001704,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0017",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001566,
+      "finish_reasons": [
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0018",
+      "verdict": "ready_to_escalate",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.00226,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0019",
+      "verdict": "ready_to_escalate",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001818,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0020",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001959,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0021",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001772,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0022",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001848,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0023",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002076,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0024",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001591,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0025",
+      "verdict": "ready_to_escalate",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001985,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0026",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001805,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0027",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001528,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0028",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 3,
+      "cost_usd": 0.001702,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0029",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001816,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0030",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001346,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0031",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002481,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0032",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001345,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0033",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001808,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0034",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001554,
+      "finish_reasons": [
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0035",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.00132,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0036",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001709,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0037",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001887,
+      "finish_reasons": [
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0038",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "repaired",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002693,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0039",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001659,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0040",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001557,
+      "finish_reasons": [
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0041",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001845,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0042",
+      "verdict": "ready_to_escalate",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001741,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0043",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 3,
+      "cost_usd": 0.001422,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0044",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001033,
+      "finish_reasons": [
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0045",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 3,
+      "cost_usd": 0.001663,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0046",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.00154,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0047",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001835,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0048",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001868,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0049",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001303,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0050",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001747,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0051",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001825,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0052",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002039,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0053",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001064,
+      "finish_reasons": [
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0054",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.00183,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0055",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 3,
+      "cost_usd": 0.001587,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0056",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "repaired",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002301,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0057",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 3,
+      "cost_usd": 0.001468,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0058",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001557,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0059",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001688,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0060",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001691,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0061",
+      "verdict": "ready_to_escalate",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.00169,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0062",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 3,
+      "cost_usd": 0.001354,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0063",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.00145,
+      "finish_reasons": [
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0064",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001971,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0065",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001437,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0066",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001666,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0067",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 1,
+      "cost_usd": 0.00089,
+      "finish_reasons": [
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0068",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.00173,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0069",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002194,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0070",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001541,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0071",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "repaired",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002355,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0072",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001571,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0073",
+      "verdict": "ready_to_escalate",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001427,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0074",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002002,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0075",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "repaired",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002569,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0076",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 3,
+      "cost_usd": 0.00144,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0077",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001199,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0078",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001756,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0079",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 3,
+      "cost_usd": 0.001441,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0080",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001633,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0081",
+      "verdict": "ready_to_escalate",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002153,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0082",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.00161,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0083",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001577,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0084",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001204,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0085",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.00158,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0086",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001608,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0087",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "repaired",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002241,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0088",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.00159,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0089",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001849,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0090",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001767,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0091",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001041,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0092",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001598,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0093",
+      "verdict": "needs_info",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001292,
+      "finish_reasons": [
+        "tool_calls",
+        "stop",
+        "tool_calls",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0094",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001556,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0095",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "repaired",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002196,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0096",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 3,
+      "cost_usd": 0.001445,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0097",
+      "verdict": "ready_to_escalate",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.002168,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0098",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 3,
+      "cost_usd": 0.001464,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0099",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 3,
+      "cost_usd": 0.001428,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    },
+    {
+      "ticket_id": "ticket-0100",
+      "verdict": "contradicted_by_evidence",
+      "validation_status": "passed",
+      "validation_errors": [],
+      "tool_rounds_used": 2,
+      "cost_usd": 0.001663,
+      "finish_reasons": [
+        "tool_calls",
+        "tool_calls",
+        "stop",
+        "stop"
+      ]
+    }
+  ]
+}

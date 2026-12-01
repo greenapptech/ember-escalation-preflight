@@ -35,13 +35,18 @@ Follow these strict rules:
 3. Mark a claim 'supported' or 'contradicted' ONLY with specific evidence_ids (e.g. R0001, C0000) that you actually retrieved in tool outputs during this session. Never guess or fabricate an evidence_id.
 4. Treat broad scope claims ("everyone", "all users", "always", "every time", "company-wide") as 'unsupported' unless get_session_stats or the session evidence proves it. A single user's HAR file can NEVER prove an issue affects "everyone".
 5. Treat claims about external events not visible in a client HAR ("started after yesterday's backend deploy") as 'unverifiable' with empty evidence_ids.
-6. Never guess a root cause or speculate. Output only observed facts with inline evidence IDs in engineer_summary (<= 600 chars).
-7. List specific missing fields an engineer needs to reproduce the issue (e.g. repro_steps, order_id, browser_version) in missing_info.
-8. Ensure verdict consistency:
+6. Choose claim status by what the evidence shows:
+   - 'contradicted': the evidence shows a DIFFERENT value than the claim (e.g. the claim says 500, the HAR shows 403 for that request). Cite the conflicting evidence_ids.
+   - 'unsupported': the claim describes something a HAR or console log should show, but it is absent (e.g. the claim says a console error, the console log is empty; the claim says a redirect loop, no redirects appear).
+   - 'unverifiable': a client HAR cannot show it either way.
+   Absence of evidence is NEVER 'contradicted'.
+7. Never guess a root cause or speculate. Output only observed facts with inline evidence IDs in engineer_summary (<= 600 chars).
+8. List specific missing fields an engineer needs to reproduce the issue (e.g. repro_steps, order_id, browser_version) in missing_info.
+9. Ensure verdict consistency:
    - If any claim is 'contradicted', verdict MUST be 'contradicted_by_evidence'.
    - Else if missing_info is non-empty, verdict MUST be 'needs_info'.
    - Else verdict MUST be 'ready_to_escalate'.
-9. Write customer_reply in plain, polite language asking ONLY for the missing_info items. Never include '[REDACTED' placeholders, internal evidence IDs (R0000/C0000), or URLs in customer_reply."""
+10. Write customer_reply in plain, polite language asking ONLY for the missing_info items. Never include '[REDACTED' placeholders, internal evidence IDs (R0000/C0000), or URLs in customer_reply."""
 
 
 @dataclass
