@@ -1,5 +1,7 @@
 # Escalation Preflight — Muse Ember Hackathon (Meta Model API)
 
+**Demo video (3 min):** [VIDEO LINK]  ·  **Model:** `muse-ember-1.0` via Meta Model API  ·  **Total live spend for every result below:** ≈ $1.84 of $10
+
 **One-line summary:** A Muse Ember (`muse-ember-1.0`) tool-calling agent that checks a support ticket against its browser HAR 1.2 logs before it reaches engineering—verifying every claim against real log evidence, deterministically removing secrets before model contact, and drafting plain-language customer follow-up questions at a fraction of a cent per ticket.
 
 > **Tooling Disclosure:** Code was written with help from Gemini in Google AI Studio. The application itself uses only Muse Ember (`muse-ember-1.0`) via Meta Model API; no other AI model is called at runtime.
@@ -64,8 +66,11 @@
 
 ## 2. Why Muse Ember (`muse-ember-1.0`)
 
-1. **Unit Economics That Unlock 100% Triage Coverage:** Meta prices `muse-ember-1.0` at **$0.10 / 1M input tokens**, **$0.004 / 1M cached input tokens**, and **$0.50 / 1M output tokens** (with a >200K long-context tier at $0.30 / $0.012 / $1.50 per 1M). By keeping the system prompt and 6 tool definitions byte-identical across tickets, repeat calls hit the $0.004/M cached prefix tier. Measured cost from live runs (`reasoning_effort=low`): **$0.0027 per ticket** (9.0 s mean latency), or about **$2.70 per 1,000 tickets**.
-2. **Parallel Tool Calling & Strict JSON-Schema Output:** Instead of stuffing an entire 50 MB HAR file into a prompt, Ember investigates selectively using `list_failed_requests`, `get_request`, `search_entries`, `get_timeline`, `get_console_errors`, and `get_session_stats`, then emits a schema-validated `PreflightResult`.
+1. **Unit economics that make 100% triage coverage affordable.** Meta prices `muse-ember-1.0` at $0.10 / 1M input tokens, $0.004 / 1M cached input tokens, and $0.50 / 1M output tokens. The system prompt and 6 tool definitions are byte-identical across tickets, so repeat calls hit the cached-prefix tier.
+   - **Measured on the 10 real recordings:** $0.0027 per ticket, 9.0 s mean latency.
+   - **Measured at scale (1,000 synthetic tickets):** **$0.00156 per ticket ($1.56 total)**, with **80.6% of input tokens served from cache**.
+2. **Parallel tool calling + strict JSON-schema output.** Instead of pasting a large HAR file into the prompt, Ember investigates selectively with `list_failed_requests`, `get_request`, `search_entries`, `get_timeline`, `get_console_errors`, and `get_session_stats`, then returns a schema-validated `PreflightResult`. Across 1,000 tickets it averaged 5.74 tool calls per ticket.
+3. **Reasoning effort is a cost dial.** Ember's default `reasoning_effort` is `max`. On ticket T01, `max` cost $0.0104 and took 37.9 s, with 3 calls cut off by the token limit. `low` cost $0.0028 and took 11 s, with the same correct verdict. All results here use `low`.
 
 ---
 
@@ -117,14 +122,14 @@ python -m fixtures.generate --seed 42 --n 1000
 ### Run the Evaluation Scorer
 
 ```bash
-python -m eval.score --eval-dir fixtures/real --no-cache
-python -m eval.score --eval-dir fixtures/eval --no-cache
+python -m eval.score --eval-dir fixtures/real --no-cache --report eval/report_live.md --json-out eval/results_live.json
+python -m eval.score --eval-dir fixtures/eval --no-cache --report eval/report_eval15.md --json-out eval/results_eval15.json
 ```
 
 ### Run the Concurrent Batch Runner
 
 ```bash
-python -m app.batch fixtures/scale --concurrency 16 --limit 1000 --no-cache
+python -m app.batch fixtures/scale --concurrency 8 --limit 1000 --no-cache --out batch_report_1000.json
 ```
 
 ### Export Persistent Spend Ledger & JSONL Trace Bundle
@@ -146,46 +151,81 @@ python -m app.ledger export --out traces/ledger_export.json
 
 ---
 
-## 4. Evaluation Suite (`eval/score.py` on 10 Real Recordings + 15 Template Tickets)
+## 4. Evaluation (10 real browser recordings)
 
-**Measured, Nov 29, 2026, `reasoning_effort=low`.**
+Accuracy is measured on **10 hand-written tickets with real Playwright HAR + console recordings** of the Ember Supply Co. demo store (`fixtures/real/T01..T10`). Tickets use everyday customer wording. Labels were written before any model run and have not been changed.
 
-| Metric (n=10 real recordings) | Rules baseline | Muse Ember      |
-| ----------------------------- | -------------- | --------------- |
-| Strict verdict accuracy       | 1/10 (10%)     | 8/10 (80%)      |
-| Lenient verdict accuracy      | 6/10           | 9/10            |
-| Claim status accuracy         | 14/31 (45.2%)  | 27/31 (87.1%)   |
-| Contradictions caught         | 1/5            | 5/5             |
-| Invalid citations             | 0%             | 0% (0/85)       |
-| Secrets leaked                | 0/4            | 0/4             |
-| Cost / latency per ticket     | $0 / 73 ms     | $0.0027 / 9.0 s |
+**Measured Nov 29, 2026 · `reasoning_effort=low` · prompt v1 (final).**
 
-- **T07:** Ember asked for the browser version (lenient pass).
-- **T03:** Ember read "no error" as contradicted by a console CORS error the customer never saw.
+| Metric (n=10) | Rules baseline | Muse Ember |
+|---|---|---|
+| Strict verdict accuracy | 1/10 | **8/10** |
+| Lenient verdict accuracy | 6/10 | **9/10** |
+| Claim status accuracy | 14/31 (45.2%) | **27/31 (87.1%)** |
+| Contradictions caught | 1/5 | **5/5** |
+| Invalid citations | 0% | **0% (0/85)** |
+| Secrets leaked to model | 0/4 | **0/4** |
+| Cost / latency per ticket | $0 / 73 ms | $0.0027 / 9.0 s |
 
-To reproduce or re-run the evaluation report against live Muse Ember:
+**Misses (v1):**
+- **T07:** Ember asked for the browser version and returned `needs_info` instead of `ready_to_escalate` (lenient pass).
+- **T03:** Ember marked "no error" as contradicted. The likely cause is a console CORS error the customer never saw; this has not been confirmed from the trace.
 
+**Why the template set is not used for accuracy.** On the 15 synthetic template tickets (`fixtures/eval/`), the word-matching rules baseline scores **15/15**, but on the real recordings it scores **1/10**. The templates use the same phrases the rules look for ("console error", "after deploy", "everyone"), so they reward keyword matching. We report accuracy on the real recordings only, and use the templates for cost, speed, and consistency (Section 5).
+
+### Prompt v2 experiment (tested, then reverted)
+
+After reviewing v1's errors, we added one rule: "absence of evidence is *unsupported*, never *contradicted*." Because this rule was written after seeing errors on these same tickets, it was tested on the same data it was designed to fix.
+
+| Metric | v1 (final) | v2 (reverted) |
+|---|---|---|
+| Real: strict verdict | 8/10 | 7/10 |
+| Real: lenient verdict | 9/10 | 9/10 |
+| Real: claim status | 27/31 (87.1%) | 24/31 (77.4%) |
+| Real: contradictions caught | 5/5 | 4/5 |
+| Templates: strict verdict | — | 11/15 |
+| Cost per real ticket | $0.0027 | $0.0027 |
+
+v2 fixed the template it targeted (`eval-14`), but it did not fix T03, and it lost the T09 contradiction. We reverted to v1 because catching contradictions is the core job. Each ticket ran once, so one-ticket differences may be noise (see the consistency numbers in Section 5).
+
+Reproduce:
 ```bash
-MOCK_LLM=0 MODEL_API_KEY="your-key" python -m eval.score --eval-dir fixtures/real --no-cache
+MOCK_LLM=0 python -m eval.score --eval-dir fixtures/real --no-cache --report eval/report_live.md --json-out eval/results_live.json
 ```
-
-Tracked metrics in `eval/score.py`:
-- **Strict & Lenient Verdict Accuracy** (`expected_verdict` and `acceptable_verdicts`)
-- **Per-Claim Status Accuracy** (matched via `quote_contains` overlap)
-- **Missing-Info Recall** (`repro_steps`, `order_id`, `browser_version`; reports `n/a` on `fixtures/real` where `expected_missing_info_any` is empty)
-- **Invalid Citation Rate** (enforced to `0.0%` by `app/validator.py` + 1-shot repair loop)
-- **Redaction Recall on Planted Secrets** (`100.0%` required across JWTs, Bearer tokens, Cookies, AWS keys, email addresses, US phone numbers, and `4242 4242 4242 4242` Luhn-valid test cards)
-- **Mean Cost & Latency per Ticket**
 
 ---
 
-## 5. Scale Run (`app.batch`)
+## 5. Scale Run (1,000 tickets, `app.batch`)
 
-`batch_report.json` is generated by running the concurrent batch runner after recording `fixtures/scale_real` or regenerating `fixtures/scale/`:
+> **Honesty note:** `fixtures/scale/` is **synthetic**. It is the 15 labeled template tickets from `fixtures/eval/`, sampled with replacement (seed 42). It measures **cost, latency, throughput, schema reliability, and consistency on repeated inputs**, not accuracy on 1,000 different tickets. Accuracy claims come from Section 4.
 
+**Measured Dec 1, 2026 · prompt v1 · `reasoning_effort=low` · concurrency 8 · cache off.**
+
+| Metric | 100 tickets | 1,000 tickets |
+|---|---|---|
+| Processed / budget stop | 100 / no | **1,000 / no** |
+| Schema validation pass | 100% (7 repaired) | **100% (955 first try, 45 repaired)** |
+| Total spend | $0.1754 | **$1.5593** |
+| Mean / median cost per ticket | $0.00175 / $0.00171 | **$0.00156 / $0.00154** |
+| p50 / p95 latency | 7.9 s / 11.4 s | **7.9 s / 12.3 s** |
+| Wall time | 106 s | **17.9 min (~56 tickets/min)** |
+| Mean tool calls per ticket | 5.76 | **5.74** |
+| Cached-token share | 67.1% | **80.6%** |
+| Verdict matches template label | 76/100 | **811/1,000 (81.1%)** |
+| Same verdict on identical input | — | **92.2%** |
+| Contradicted tickets caught | — | **418/418 (100%)** |
+| False "contradicted" calls | — | **123/582 (21.1%)** |
+
+**Per-template results (1,000 run):**
+- **100% correct on 9 templates:** all 6 contradicted templates (`eval-04, 05, 06, 11, 12, 15`) and 3 needs-info templates (`eval-07, 08, 10`).
+- **Weak spot 1, over-calling "contradicted":** `eval-14` (58/64 wrong: claims a console error, the console log is empty) and `eval-02` (59/70 wrong: claims a redirect loop, the HAR has no redirects). Together they account for 117 of the 123 false contradictions. We consider the `eval-02` label (`ready_to_escalate`) debatable, since the loop is not shown in the HAR, but it was not changed.
+- **Weak spot 2, over-asking:** clean tickets are often marked `needs_info` because Ember asks for the browser version: `eval-03` 30 ready / 29 needs_info, `eval-01` 48 / 16.
+- **Robustness:** 2 calls hit the token limit (`finish_reason: "length"`). Both recovered on the automatic retry, and no ticket failed.
+
+Reproduce:
 ```bash
 python -m fixtures.generate --seed 42 --n 1000
-MOCK_LLM=0 MODEL_API_KEY="your-key" python -m app.batch fixtures/scale --concurrency 16 --limit 1000 --no-cache
+MOCK_LLM=0 python -m app.batch fixtures/scale --concurrency 8 --limit 1000 --no-cache --out batch_report_1000.json
 ```
 
 ---
@@ -197,17 +237,32 @@ MOCK_LLM=0 MODEL_API_KEY="your-key" python -m app.batch fixtures/scale --concurr
 - **Per-Ticket Cap (`PER_TICKET_CAP_USD`):** `$0.02` maximum per ticket; aborts immediately with `validation_status="budget_exceeded"` if reached.
 - **Mock vs. Live Separation:** `SpendLedger` separates `MOCK_LLM=1` runs (`is_mock=1`, written to `traces/mock-trace-YYYYMMDD.jsonl`) from live `MOCK_LLM=0` runs (`is_mock=0`, written to `traces/trace-YYYYMMDD.jsonl`) so mock tests never pollute live token or spend summaries.
 - **Reproducing the Submission Trace:** Every live call appends a complete JSONL record (`ts`, `ticket_id`, `call_index`, `kind`, `model`, `usage`, `cost_usd`, `latency_ms`, redacted `messages`, `tool_calls`, `response`) to `traces/trace-YYYYMMDD.jsonl`. Run `python -m app.ledger export` or click **Export Trace Bundle** in the UI to generate `traces/ledger_export.json`.
+- **Actual spend for every result in this README:** ≈ $1.84 of the $10 credit (1,000-ticket run $1.56; 100-ticket run $0.18; evals and smoke tests ≈ $0.10). The $9.00 ledger stop was never reached.
+- **Submission trace:** `submission/trace-*.jsonl` (every live call) and `submission/ledger_export.json`.
+
+---
+
+## 6b. Live API Findings
+
+Found by running against the live API and confirmed in Meta's docs:
+
+1. **`tool_choice` accepts only `"auto"`.** Any other value returns HTTP 400 (https://dev.meta.ai/docs/tool-calling). Tools combined with `response_format: json_schema` are allowed. The client now always sends `"auto"`, and it runs any tool calls returned on the final or repair rounds, up to `max_tool_rounds`.
+2. **`max_tokens` is deprecated; use `max_completion_tokens`** (https://dev.meta.ai/docs/api-reference/chat-completions/schemas). An 800-token round limit caused `finish_reason: "length"` stalls. The fix was 2,000 / 2,400-token limits, plus one retry at double the limit.
+3. **`reasoning_effort` defaults to `max`** (https://dev.meta.ai/docs/muse-ember). Setting it to `low` cut cost 3.7x on T01 with the same verdict. It can be overridden with `TOOL_ROUND_REASONING_EFFORT` and `FINAL_REASONING_EFFORT`.
+4. **Windows:** SQLite connections must be closed explicitly, otherwise you get WinError 32 (file in use). This was fixed with a context manager in `app/ledger.py` and `app/cache.py`.
 
 ---
 
 ## 7. 3-Minute Demo Video Script
 
-- **0:00 – 0:35 | The Escalation Bounce Problem & Zero-Leak Architecture:** Show the Escalation Preflight console and the live persistent budget meter (`Budget used: $X.XXXX / $10.00`). Explain how support tickets regularly bounce back from engineering due to missing repro steps, exaggerated scope ("fails for everyone"), or HAR logs that contradict the customer's claim—and why raw HAR logs cannot be pasted into generic chatbots because of live Bearer JWTs, cookies, and credit card numbers.
-- **0:35 – 1:45 | Live Single-Ticket Walkthrough on Real Recordings (`T02` & `T10`):**
-  1. **Contradiction Walkthrough (`fixtures/real/T02`):** Load `T02` in the **Ticket Inspector**. The customer claims `"Your server crashed AGAIN. 500 error the second i hit pay."` Click **Run Escalation Preflight Check**. Show the verdict: **Contradicted by HAR Evidence**. Open the cited evidence record in the **Redacted Evidence Record Modal**—proving `POST /api/checkout` actually returned `HTTP 403 Forbidden` (`"Account role Viewer cannot submit orders"`), not a 500 server crash.
-  2. **Secret Redaction Walkthrough (`fixtures/real/T10`):** Load `T10`, which contains a pasted Bearer JWT token, email (`marcus.vance@example.com`), phone number (`702-555-0143`), Luhn test card (`4242 4242 4242 4242`), and the demo store's own JWT in `Authorization` headers and login response body. Run the check and show the **Deterministic Pre-Model Redaction Output** scrubbing every secret to typed placeholders (`[REDACTED:EMAIL#1]`, `[REDACTED:PHONE#1]`, `[REDACTED:CARD_NUMBER#1]`, `[REDACTED:JWT#1]`) before `muse-ember-1.0` ever sees the data, producing a **Ready to Escalate** verdict (nothing missing) and a clean **Customer Reply Draft** confirming escalation to engineering.
-- **1:45 – 2:30 | Live Evaluation Benchmark (`Eval Benchmark` tab):** Switch to the **Eval Benchmark** tab and show the measured live evaluation scores across `fixtures/real/T01..T10` and `fixtures/eval/` (strict and lenient verdict accuracy, per-claim status accuracy via `quote_contains`, `n/a` missing-info recall on the real set where `expected_missing_info_any` is empty, `0.0%` invalid citation rate enforced by `app/validator.py`, and `100.0%` redaction recall across all planted secrets).
-- **2:30 – 3:00 | Parallel Scale Run & Trace Export (`Scale Runner` & `Budget Ledger` tabs):** Open **Scale Runner** to show the pre-run 1,000-ticket results, plus a live 20-ticket batch running with 16 concurrent workers—highlighting the verdict distribution, p50/p95 latency, total spend, and mean cost per ticket on `muse-ember-1.0`. Click **Export Trace Bundle** to download the full JSONL token and prompt trace artifact.
+Recorded on the React workbench (`npm run dev` → http://localhost:3000), live against `muse-ember-1.0`.
+
+- **0:00–0:35 | Problem.** Support tickets bounce back from engineering because of missing repro steps, overstated scope ("fails for everyone"), or logs that contradict the customer. Raw HAR files can't be pasted into a chatbot because they contain live tokens, cookies, and card numbers.
+- **0:35–1:10 | Contradiction (T02).** The customer says "500 error the second I hit pay." Escalation Preflight returns **Contradicted by evidence**: the cited record shows `POST /api/checkout` → **403 Forbidden** ("Account role Viewer cannot submit orders").
+- **1:10–1:45 | Redaction (T10).** The ticket and HAR contain a JWT, email, phone number, and test card. All of them are replaced with typed placeholders **before** the model sees anything. The verdict is **Ready to escalate**, with a clean customer reply.
+- **1:45–2:15 | Evaluation.** On 10 real recordings, rules baseline vs. Ember: 1/10 → 8/10 strict, 5/5 contradictions caught, 0 invalid citations, 0 leaked secrets.
+- **2:15–2:45 | Scale.** 1,000 tickets: $1.56 total, $0.00156 per ticket, 17.9 minutes, 100% schema-valid, 80.6% cache share. Then a live 20-ticket batch.
+- **2:45–3:00 | Trace export + close.** Export the trace bundle. Every claim is cited and every secret is removed, at about a sixth of a cent per ticket.
 
 ---
 
@@ -221,8 +276,11 @@ MOCK_LLM=0 MODEL_API_KEY="your-key" python -m app.batch fixtures/scale --concurr
   - `app/validator.py`: Exact curly-quote and whitespace-normalized quote substring check, existence + retrieved-in-run citation verification, HTTP status-code relevance check, verdict consistency rules, and customer reply hygiene check, plus 1-shot repair trigger in `app/agent.py`.
   - `app/ledger.py` & `app/cache.py`: SQLite persistence across restarts, separation of mock runs from live runs, hard stop at `$9.00` (`BudgetExhausted`), standard and >200K long-context pricing tiers, SHA-256 request caching, and JSONL trace generation.
   - `demo_store/server.py` & `scripts/record_sessions.py`: All 9 store bug scenarios verified via `python scripts/record_sessions.py --check-only` with zero scenario name leaks.
-- **NOT VERIFIED (Requires Live `MODEL_API_KEY` on Meta Model API & Live Playwright Browser Run):**
-  - Handling of status -1 and `_failureText` in real Playwright HAR files
-  - Reading the `console.json` sidecar from full Playwright browser recordings
-  - `finish_reason` and reasoning-token handling on live calls against `https://api.meta.ai/v1/chat/completions` with `MOCK_LLM=0`
-  - Live `cached_tokens` reporting field location (`usage.cached_tokens` vs `usage.prompt_tokens_details.cached_tokens`); `LLMClient._parse_api_response` checks both locations defensively.
+- **VERIFIED LIVE (Nov 29 – Dec 1, `MOCK_LLM=0`):**
+  - `finish_reason` and reasoning-token handling against `https://api.meta.ai/v1/chat/completions`. Per-ticket `finish_reasons` are in `batch_report_1000.json`; 2 `"length"` cutoffs recovered on retry.
+  - Playwright HAR (including status -1 + `_failureText`) and `console.json` sidecars, verified by the live eval on the 10 real recordings.
+  - Cached-token reporting: 80.6% cached share over 9.37M input tokens on the 1,000 run. The field is read from `[FIELD — see note]`.
+- **KNOWN LIMITATIONS:**
+  - Ember over-calls "contradicted" when evidence is missing rather than conflicting (Section 5, weak spot 1).
+  - Ember often asks for the browser version even on tickets that are ready (T07, `eval-03`).
+  - Accuracy is measured on 10 real recordings. That's enough to show the gap to the rules baseline, but too few for precise percentages.
