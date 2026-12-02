@@ -253,16 +253,9 @@ Found by running against the live API and confirmed in Meta's docs:
 
 ---
 
-## 7. 3-Minute Demo Video Script
-
-Recorded on the React workbench (`npm run dev` → http://localhost:3000), live against `muse-ember-1.0`.
-
-- **0:00–0:35 | Problem.** Support tickets bounce back from engineering because of missing repro steps, overstated scope ("fails for everyone"), or logs that contradict the customer. Raw HAR files can't be pasted into a chatbot because they contain live tokens, cookies, and card numbers.
-- **0:35–1:10 | Contradiction (T02).** The customer says "500 error the second I hit pay." Escalation Preflight returns **Contradicted by evidence**: the cited record shows `POST /api/checkout` → **403 Forbidden** ("Account role Viewer cannot submit orders").
-- **1:10–1:45 | Redaction (T10).** The ticket and HAR contain a JWT, email, phone number, and test card. All of them are replaced with typed placeholders **before** the model sees anything. The verdict is **Ready to escalate**, with a clean customer reply.
-- **1:45–2:15 | Evaluation.** On 10 real recordings, rules baseline vs. Ember: 1/10 → 8/10 strict, 5/5 contradictions caught, 0 invalid citations, 0 leaked secrets.
-- **2:15–2:45 | Scale.** 1,000 tickets: $1.56 total, $0.00156 per ticket, 17.9 minutes, 100% schema-valid, 80.6% cache share. Then a live 20-ticket batch.
-- **2:45–3:00 | Trace export + close.** Export the trace bundle. Every claim is cited and every secret is removed, at about a sixth of a cent per ticket.
+## 7. Demo Video
+**Video:** [VIDEO LINK] (3 min, recorded live against `muse-ember-1.0`)
+Shows: T02 contradiction (customer says 500, HAR shows 403) · T10 secret redaction before model contact · 10-ticket real eval (1/10 → 8/10) · 1,000-ticket scale report ($1.56) + live batch · trace export.
 
 ---
 
@@ -284,6 +277,17 @@ Recorded on the React workbench (`npm run dev` → http://localhost:3000), live 
   - Ember over-calls "contradicted" when evidence is missing rather than conflicting (Section 5, weak spot 1).
   - Ember often asks for the browser version even on tickets that are ready (T07, `eval-03`).
   - Accuracy is measured on 10 real recordings. That's enough to show the gap to the rules baseline, but too few for precise percentages.
+
+---
+
+## 8b. Hardening Roadmap
+Not yet implemented, listed by priority:
+1. **"No console data" vs. "no console errors."** Standard HAR 1.2 has no console log; this project records a separate `console.json` sidecar. When it's empty or missing, `get_console_errors` returns an empty list without saying whether console data was captured. Planned: a `console_capture_available` flag so missing data is reported as *unverifiable*, not *contradicted*.
+2. **Validate conclusions, not just citations.** The validator checks that evidence IDs exist and quotes match, but cannot check whether a conclusion follows from the evidence. Planned: tag each statement as OBSERVED / INFERRED / HYPOTHESIS, and reject hypotheses written as facts.
+3. **Untrusted-data boundary.** Ticket text and HAR bodies are untrusted and could contain prompt injection. Mitigated today by six read-only tools with no shell, network, or write access. Planned: explicit evidence delimiters and an instruction to treat evidence as data only.
+4. **Atomic budget reservation.** The $9.00 stop is checked before each call but not reserved atomically, so up to `concurrency` in-flight calls (≈ a few cents) can exceed it. The $1.00 buffer covers this. Planned: reserve max call cost, then reconcile.
+5. **Input limits.** Add maximum HAR size, entry count, and nesting depth.
+Already in place: field-level redaction during HAR parsing (not raw-text), truncation flags with total counts.
 
 ---
 
