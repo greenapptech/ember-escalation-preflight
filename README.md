@@ -279,7 +279,7 @@ Recorded on the React workbench (`npm run dev` → http://localhost:3000), live 
 - **VERIFIED LIVE (Nov 29 – Dec 1, `MOCK_LLM=0`):**
   - `finish_reason` and reasoning-token handling against `https://api.meta.ai/v1/chat/completions`. Per-ticket `finish_reasons` are in `batch_report_1000.json`; 2 `"length"` cutoffs recovered on retry.
   - Playwright HAR (including status -1 + `_failureText`) and `console.json` sidecars, verified by the live eval on the 10 real recordings.
-  - Cached-token reporting: 80.6% cached share over 9.37M input tokens on the 1,000 run. The field is read from `[FIELD — see note]`.
+  - Cached-token reporting: 80.6% cached share over 9.37M input tokens on the 1,000 run. The client reads `usage.cached_tokens` or `usage.prompt_tokens_details.cached_tokens`, whichever the API returns.
 - **KNOWN LIMITATIONS:**
   - Ember over-calls "contradicted" when evidence is missing rather than conflicting (Section 5, weak spot 1).
   - Ember often asks for the browser version even on tickets that are ready (T07, `eval-03`).

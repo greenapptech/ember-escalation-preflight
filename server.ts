@@ -1,6 +1,7 @@
 import express from 'express';
 import { execFile } from 'child_process';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { promisify } from 'util';
 import { createServer as createViteServer } from 'vite';
@@ -10,13 +11,14 @@ const PORT = 3000;
 
 async function runPythonCli(cmd: string, payloadObj: Record<string, unknown> = {}): Promise<unknown> {
   const tmpFile = path.join(
-    '/tmp',
+    os.tmpdir(),
     `preflight_payload_${Date.now()}_${Math.random().toString(36).slice(2)}.json`
   );
   await fs.promises.writeFile(tmpFile, JSON.stringify(payloadObj), 'utf-8');
   try {
+    const pythonBin = process.env.PYTHON_BIN || (process.platform === 'win32' ? 'python' : 'python3');
     const { stdout } = await execFileAsync(
-      'python3',
+      pythonBin,
       ['-m', 'app.main', cmd, '--payload-file', tmpFile],
       {
         cwd: process.cwd(),
