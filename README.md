@@ -284,3 +284,17 @@ Recorded on the React workbench (`npm run dev` → http://localhost:3000), live 
   - Ember over-calls "contradicted" when evidence is missing rather than conflicting (Section 5, weak spot 1).
   - Ember often asks for the browser version even on tickets that are ready (T07, `eval-03`).
   - Accuracy is measured on 10 real recordings. That's enough to show the gap to the rules baseline, but too few for precise percentages.
+
+---
+
+## 9. Future Work: Ticket-to-Pull-Request
+**Not built yet.** A proposed extension.
+Escalation Preflight already produces two outputs that a coding agent can use directly:
+- an **engineer summary** with facts only, each cited to a HAR record (e.g. `R0003`)
+- a **verdict** that decides whether a code fix is needed at all
+**Proposed flow:**
+1. Only tickets marked `ready_to_escalate` move forward.
+2. The engineer summary and cited evidence records are passed to a coding agent with access to the codebase.
+3. The agent locates the failing endpoint from the cited request, drafts a fix, and opens a pull request that links back to the ticket and evidence IDs.
+4. An engineer reviews and merges. Nothing is merged automatically.
+**Why preflight comes first:** in T02 the customer reported a "500 crash," but the evidence showed a 403 permissions error. That's an account-role setting, not a code bug, so no pull request should be opened. Preflight keeps a code agent from "fixing" problems that aren't in the code.
