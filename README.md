@@ -1,6 +1,6 @@
 # Escalation Preflight — Muse Ember Hackathon (Meta Model API)
 
-**Demo video (3 min):** [VIDEO LINK]  ·  **Model:** `muse-ember-1.0` via Meta Model API  ·  **Total live spend for every result below:** ≈ $1.84 of $10
+**Demo video (3 min):** https://youtu.be/329en1lk8xs  ·  **Model:** `muse-ember-1.0` via Meta Model API  ·  **Total live spend for every result below:** ≈ $1.84 of $10
 
 **One-line summary:** A Muse Ember (`muse-ember-1.0`) tool-calling agent that checks a support ticket against its browser HAR 1.2 logs before it reaches engineering—verifying every claim against real log evidence, deterministically removing secrets before model contact, and drafting plain-language customer follow-up questions at a fraction of a cent per ticket.
 
@@ -254,7 +254,7 @@ Found by running against the live API and confirmed in Meta's docs:
 ---
 
 ## 7. Demo Video
-**Video:** [VIDEO LINK] (3 min, recorded live against `muse-ember-1.0`)
+**Video:** https://youtu.be/329en1lk8xs (3 min, recorded live against `muse-ember-1.0`)
 Shows: T02 contradiction (customer says 500, HAR shows 403) · T10 secret redaction before model contact · 10-ticket real eval (1/10 → 8/10) · 1,000-ticket scale report ($1.56) + live batch · trace export.
 
 ---
